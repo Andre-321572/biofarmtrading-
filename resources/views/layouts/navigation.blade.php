@@ -71,6 +71,9 @@
                         <x-nav-link :href="route('arrivages.index')" :active="request()->routeIs('arrivages.*')">
                             {{ __('Arrivages') }}
                         </x-nav-link>
+                        <x-nav-link :href="route('rebuts-pelage.index')" :active="request()->routeIs('rebuts-pelage.*')">
+                            {{ __('Rebuts de pelage') }}
+                        </x-nav-link>
                     @endif
 
                     @if(Auth::user()->role === 'achat_cooperative' || Auth::user()->role === 'admin')
@@ -85,6 +88,15 @@
                         </x-nav-link>
                         <x-nav-link :href="route('rp.production-reports.index')" :active="request()->routeIs('rp.production-reports.*')">
                             {{ __('Rapports de Production') }}
+                        </x-nav-link>
+                    @endif
+
+                    @if(Auth::user()->role === 'jus' || Auth::user()->role === 'admin')
+                        <x-nav-link :href="route('jus.reports.index')" :active="request()->routeIs('jus.reports.*')">
+                            {{ __('Production des Jus') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('jus.bottles.index')" :active="request()->routeIs('jus.bottles.*')">
+                            {{ __('Bouteilles vides') }}
                         </x-nav-link>
                     @endif
                 </div>
@@ -198,6 +210,9 @@
                 <x-responsive-nav-link :href="route('arrivages.index')" :active="request()->routeIs('arrivages.*')">
                     {{ __('Arrivages') }}
                 </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('rebuts-pelage.index')" :active="request()->routeIs('rebuts-pelage.*')">
+                    {{ __('Rebuts de pelage') }}
+                </x-responsive-nav-link>
             @endif
 
             @if(Auth::user()->role === 'achat_cooperative' || Auth::user()->role === 'admin')
@@ -212,6 +227,15 @@
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('rp.production-reports.index')" :active="request()->routeIs('rp.production-reports.*')">
                     {{ __('Rapports de Production') }}
+                </x-responsive-nav-link>
+            @endif
+
+            @if(Auth::user()->role === 'jus' || Auth::user()->role === 'admin')
+                <x-responsive-nav-link :href="route('jus.reports.index')" :active="request()->routeIs('jus.reports.*')">
+                    {{ __('Production des Jus') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('jus.bottles.index')" :active="request()->routeIs('jus.bottles.*')">
+                    {{ __('Bouteilles vides') }}
                 </x-responsive-nav-link>
             @endif
         </div>

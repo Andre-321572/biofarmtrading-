@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Rp;
 
 use App\Http\Controllers\Controller;
+use App\Models\Arrivage;
 use App\Models\ProductionReport;
 use App\Models\ProductionReportLot;
 use App\Exports\ProductionReportExport;
@@ -47,7 +48,8 @@ class ProductionReportController extends Controller
 
     public function create()
     {
-        return view('rp.production_reports.create');
+        $arrivageLots = Arrivage::lotOptions();
+        return view('rp.production_reports.create', compact('arrivageLots'));
     }
 
     public function store(Request $request)
@@ -65,6 +67,7 @@ class ProductionReportController extends Controller
             'notes' => 'nullable|string',
             'lots' => 'required|array|min:1',
             'lots.*.numero_lot' => 'required|string|max:255',
+            'lots.*.arrivage_id' => 'nullable|integer',
             'lots.*.type_produit' => 'nullable|string|max:255',
             'lots.*.quantite_declayee_kg' => 'nullable|numeric|min:0',
             'lots.*.poids_rcl_kg' => 'nullable|numeric|min:0',
@@ -95,12 +98,14 @@ class ProductionReportController extends Controller
             'lots.*.notes' => 'nullable|string',
         ]);
 
+        $arrivageLinks = $this->resolveArrivageLinks($validated['lots']);
+
         $maxRetries = 5;
         $report = null;
 
         for ($attempt = 1; $attempt <= $maxRetries; $attempt++) {
             try {
-                $report = DB::transaction(function () use ($validated) {
+                $report = DB::transaction(function () use ($validated, $arrivageLinks) {
                     $reference = ProductionReport::generateUniqueReference($validated['date_rapport']);
 
                     $newReport = ProductionReport::create([
@@ -118,9 +123,11 @@ class ProductionReportController extends Controller
                         'notes' => $validated['notes'] ?? null,
                     ]);
 
-                    foreach ($validated['lots'] as $lotData) {
+                    foreach ($validated['lots'] as $i => $lotData) {
                         $newReport->lots()->create([
                             'numero_lot' => $lotData['numero_lot'],
+                            'arrivage_id' => $arrivageLinks[$i]['arrivage_id'],
+                            'poids_matiere_premiere_kg' => $arrivageLinks[$i]['poids_matiere_premiere_kg'],
                             'type_produit' => $lotData['type_produit'] ?? 'Ananas',
                             'quantite_declayee_kg' => $lotData['quantite_declayee_kg'] ?? 0,
                             'poids_rcl_kg' => $lotData['poids_rcl_kg'] ?? 0,
@@ -178,7 +185,8 @@ class ProductionReportController extends Controller
     public function edit(ProductionReport $productionReport)
     {
         $productionReport->load('lots');
-        return view('rp.production_reports.edit', ['report' => $productionReport]);
+        $arrivageLots = Arrivage::lotOptions($productionReport->lots->pluck('arrivage_id')->all());
+        return view('rp.production_reports.edit', ['report' => $productionReport, 'arrivageLots' => $arrivageLots]);
     }
 
     public function update(Request $request, ProductionReport $productionReport)
@@ -196,6 +204,7 @@ class ProductionReportController extends Controller
             'notes' => 'nullable|string',
             'lots' => 'required|array|min:1',
             'lots.*.numero_lot' => 'required|string|max:255',
+            'lots.*.arrivage_id' => 'nullable|integer',
             'lots.*.type_produit' => 'nullable|string|max:255',
             'lots.*.quantite_declayee_kg' => 'nullable|numeric|min:0',
             'lots.*.poids_rcl_kg' => 'nullable|numeric|min:0',
@@ -226,7 +235,9 @@ class ProductionReportController extends Controller
             'lots.*.notes' => 'nullable|string',
         ]);
 
-        DB::transaction(function () use ($productionReport, $validated) {
+        $arrivageLinks = $this->resolveArrivageLinks($validated['lots']);
+
+        DB::transaction(function () use ($productionReport, $validated, $arrivageLinks) {
             $productionReport->update([
                 'date_rapport' => $validated['date_rapport'],
                 'nombre_ouvriers' => $validated['nombre_ouvriers'],
@@ -243,9 +254,11 @@ class ProductionReportController extends Controller
             // Re-create lots
             $productionReport->lots()->delete();
 
-            foreach ($validated['lots'] as $lotData) {
+            foreach ($validated['lots'] as $i => $lotData) {
                 $productionReport->lots()->create([
                     'numero_lot' => $lotData['numero_lot'],
+                    'arrivage_id' => $arrivageLinks[$i]['arrivage_id'],
+                    'poids_matiere_premiere_kg' => $arrivageLinks[$i]['poids_matiere_premiere_kg'],
                     'type_produit' => $lotData['type_produit'] ?? 'Ananas',
                     'quantite_declayee_kg' => $lotData['quantite_declayee_kg'] ?? 0,
                     'poids_rcl_kg' => $lotData['poids_rcl_kg'] ?? 0,
@@ -280,6 +293,37 @@ class ProductionReportController extends Controller
 
         return redirect()->route('rp.production-reports.show', $productionReport)
             ->with('success', 'Rapport journalier de production mis à jour avec succès.');
+    }
+
+    /**
+     * Rattache chaque lot à son arrivage (N° de lot = N° de bon d'arrivage)
+     * et récupère le poids total de matière première de cet arrivage.
+     * Retourne un tableau indexé comme $lots.
+     */
+    private function resolveArrivageLinks(array $lots): array
+    {
+        $cache = [];
+        $links = [];
+
+        foreach ($lots as $i => $lotData) {
+            $key = Arrivage::normalizeLotNumber($lotData['numero_lot']);
+            if (!array_key_exists($key, $cache)) {
+                $cache[$key] = Arrivage::findByLotNumber($lotData['numero_lot']);
+            }
+            $arrivage = $cache[$key];
+
+            // Lien existant conservé si le N° de bon de l'arrivage a été modifié depuis
+            if (!$arrivage && !empty($lotData['arrivage_id'])) {
+                $arrivage = Arrivage::withLotSummary()->find($lotData['arrivage_id']);
+            }
+
+            $links[$i] = [
+                'arrivage_id' => $arrivage?->id,
+                'poids_matiere_premiere_kg' => $arrivage ? round((float) $arrivage->total_general, 2) : null,
+            ];
+        }
+
+        return $links;
     }
 
     public function destroy(ProductionReport $productionReport)

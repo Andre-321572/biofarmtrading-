@@ -41,6 +41,9 @@ class DatabaseSeeder extends Seeder
         // Ressources Humaines (RH) User
         $this->call(RhUserSeeder::class);
 
+        // Responsable Production des Jus
+        $this->call(JusUserSeeder::class);
+
         // Ouvriers Bio Farm (Jour & Nuit)
         $this->call(BioFarmWorkersSeeder::class);
 

@@ -34,6 +34,8 @@ Route::get('/dashboard', function () {
             return redirect()->route('manager.sales.index');
         } elseif ($role === 'rh') {
             return redirect()->route('rh.attendance.index');
+        } elseif ($role === 'jus') {
+            return redirect()->route('jus.reports.index');
         }
     }
     return view('dashboard');
@@ -108,6 +110,14 @@ Route::middleware('auth')->group(function () {
         Route::delete('/arrivages/{arrivage}', [\App\Http\Controllers\ArrivageController::class, 'destroy'])->name('arrivages.destroy');
         Route::get('/arrivages/{arrivage}/pdf', [\App\Http\Controllers\ArrivageController::class, 'pdf'])->name('arrivages.pdf');
         Route::get('/arrivages/{arrivage}/excel', [\App\Http\Controllers\ArrivageController::class, 'excel'])->name('arrivages.excel');
+
+        // Rebuts de pelage (pesées rattachées aux lots d'arrivage)
+        Route::get('/rebuts-pelage', [\App\Http\Controllers\PeelingWasteController::class, 'index'])->name('rebuts-pelage.index');
+        Route::get('/rebuts-pelage/saisie', [\App\Http\Controllers\PeelingWasteController::class, 'create'])->name('rebuts-pelage.create');
+        Route::post('/rebuts-pelage', [\App\Http\Controllers\PeelingWasteController::class, 'store'])->name('rebuts-pelage.store');
+        Route::get('/rebuts-pelage/lot/{arrivage}', [\App\Http\Controllers\PeelingWasteController::class, 'show'])->name('rebuts-pelage.show');
+        Route::get('/rebuts-pelage/lot/{arrivage}/pdf', [\App\Http\Controllers\PeelingWasteController::class, 'pdf'])->name('rebuts-pelage.pdf');
+        Route::delete('/rebuts-pelage/pesee/{peelingWaste}', [\App\Http\Controllers\PeelingWasteController::class, 'destroy'])->name('rebuts-pelage.destroy');
     });
 
     // Purchase Invoice Routes (Achat Coopérative)
@@ -165,6 +175,17 @@ Route::middleware('auth')->group(function () {
         Route::get('/production-reports/{production_report}/pdf', [\App\Http\Controllers\Rp\ProductionReportController::class, 'pdf'])->name('production-reports.pdf');
         Route::get('/production-reports/{production_report}/excel', [\App\Http\Controllers\Rp\ProductionReportController::class, 'excel'])->name('production-reports.excel');
         Route::resource('production-reports', \App\Http\Controllers\Rp\ProductionReportController::class);
+    });
+
+    // Production des Jus Routes
+    Route::middleware(['auth', 'jus'])->prefix('jus')->name('jus.')->group(function () {
+        Route::get('/rapports/{report}/pdf', [\App\Http\Controllers\Jus\JuiceProductionReportController::class, 'pdf'])->name('reports.pdf');
+        Route::get('/bouteilles-vides', [\App\Http\Controllers\Jus\EmptyBottleController::class, 'index'])->name('bottles.index');
+        Route::post('/bouteilles-vides', [\App\Http\Controllers\Jus\EmptyBottleController::class, 'store'])->name('bottles.store');
+        Route::delete('/bouteilles-vides/{movement}', [\App\Http\Controllers\Jus\EmptyBottleController::class, 'destroy'])->name('bottles.destroy');
+        Route::resource('rapports', \App\Http\Controllers\Jus\JuiceProductionReportController::class)
+            ->names('reports')
+            ->parameters(['rapports' => 'report']);
     });
 });
 

@@ -84,6 +84,23 @@ class ProductionReport extends Model
         return (float) $this->lots->sum('quantite_declayee_kg');
     }
 
+    /**
+     * Poids total de matière première (arrivages) des lots du rapport.
+     * Un même lot saisi sur plusieurs lignes n'est compté qu'une fois.
+     */
+    public function getTotalMatierePremiereAttribute(): float
+    {
+        return self::sumMatierePremiere($this->lots);
+    }
+
+    public static function sumMatierePremiere($lots): float
+    {
+        return (float) collect($lots)
+            ->filter(fn ($lot) => $lot->poids_matiere_premiere_kg !== null)
+            ->unique(fn ($lot) => $lot->arrivage_id ?: 'lot:' . Arrivage::normalizeLotNumber($lot->numero_lot))
+            ->sum('poids_matiere_premiere_kg');
+    }
+
     public function getTotalPoidsRclKgAttribute(): float { return (float) $this->lots->sum('poids_rcl_kg'); }
     public function getTotalPoidsMclKgAttribute(): float { return (float) $this->lots->sum('poids_mcl_kg'); }
     public function getTotalPoidsRpsKgAttribute(): float { return (float) $this->lots->sum('poids_rps_kg'); }

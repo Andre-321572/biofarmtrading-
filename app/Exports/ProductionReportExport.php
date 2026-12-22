@@ -28,6 +28,7 @@ class ProductionReportExport implements FromArray, WithHeadings, WithTitle, With
         foreach ($this->report->lots as $lot) {
             $data[] = [
                 $lot->numero_lot,
+                $lot->poids_matiere_premiere_kg !== null ? number_format($lot->poids_matiere_premiere_kg, 2) . ' kg' : '-',
                 $lot->type_produit ?? 'Ananas',
                 number_format($lot->quantite_declayee_kg, 2) . ' kg',
                 number_format($lot->poids_rcl_kg, 2) . ' kg',
@@ -54,11 +55,12 @@ class ProductionReportExport implements FromArray, WithHeadings, WithTitle, With
         }
 
         // Separator
-        $data[] = array_fill(0, 23, '');
+        $data[] = array_fill(0, 24, '');
 
         // Totals row
         $data[] = [
             'TOTAL GÉNÉRAL',
+            number_format($this->report->total_matiere_premiere, 2) . ' kg',
             '',
             number_format($this->report->total_declaye, 2) . ' kg',
             number_format($this->report->total_poids_rcl_kg, 2) . ' kg',
@@ -84,13 +86,13 @@ class ProductionReportExport implements FromArray, WithHeadings, WithTitle, With
         ];
 
         if ($this->report->lots_peles) {
-            $data[] = array_fill(0, 23, '');
-            $data[] = array_merge(['LOTS PELÉS DU JOUR', $this->report->lots_peles], array_fill(0, 21, ''));
+            $data[] = array_fill(0, 24, '');
+            $data[] = array_merge(['LOTS PELÉS DU JOUR', $this->report->lots_peles], array_fill(0, 22, ''));
         }
 
         if ($this->report->notes) {
-            $data[] = array_fill(0, 23, '');
-            $data[] = array_merge(['OBSERVATIONS', $this->report->notes], array_fill(0, 21, ''));
+            $data[] = array_fill(0, 24, '');
+            $data[] = array_merge(['OBSERVATIONS', $this->report->notes], array_fill(0, 22, ''));
         }
 
         return $data;
@@ -105,9 +107,11 @@ class ProductionReportExport implements FromArray, WithHeadings, WithTitle, With
             ['Ouvriers Présents: ' . ($this->report->nombre_ouvriers ?? 0) . ' | Absents: ' . ($this->report->nombre_ouvriers_absents ?? 0) . ' | Repos: ' . ($this->report->nombre_ouvriers_repos ?? 0)],
             ['Matériel Atelier: Couteaux (Début: ' . ($this->report->nombre_couteaux_debut ?? 0) . ' / Fin: ' . ($this->report->nombre_couteaux_fin ?? 0) . ') | Ciseaux (Début: ' . ($this->report->nombre_ciseaux_debut ?? 0) . ' / Fin: ' . ($this->report->nombre_ciseaux_fin ?? 0) . ')'],
             ['Auteur: ' . ($this->report->user->name ?? 'Responsable Production')],
+            ['Poids total matière première (arrivages): ' . number_format($this->report->total_matiere_premiere, 2) . ' kg'],
             [],
             [
                 'N° Lot',
+                'Poids M.P. Arrivage',
                 'Type Produit',
                 'Qté Déclayée',
                 'Poids RCL (kg)',
@@ -143,15 +147,15 @@ class ProductionReportExport implements FromArray, WithHeadings, WithTitle, With
     {
         return [
             'A' => 18,
-            'B' => 22,
-            'C' => 16,
-            'D' => 15,
+            'B' => 20,
+            'C' => 22,
+            'D' => 16,
             'E' => 15,
             'F' => 15,
             'G' => 15,
             'H' => 15,
             'I' => 15,
-            'J' => 12,
+            'J' => 15,
             'K' => 12,
             'L' => 12,
             'M' => 12,
@@ -163,8 +167,9 @@ class ProductionReportExport implements FromArray, WithHeadings, WithTitle, With
             'S' => 12,
             'T' => 12,
             'U' => 12,
-            'V' => 16,
-            'W' => 25,
+            'V' => 12,
+            'W' => 16,
+            'X' => 25,
         ];
     }
 
@@ -175,7 +180,7 @@ class ProductionReportExport implements FromArray, WithHeadings, WithTitle, With
                 'font' => ['bold' => true, 'size' => 14],
                 'alignment' => ['horizontal' => Alignment::HORIZONTAL_LEFT],
             ],
-            8 => [
+            9 => [
                 'font' => ['bold' => true, 'size' => 10],
                 'fill' => [
                     'fillType' => Fill::FILL_SOLID,

@@ -12,6 +12,8 @@ class ProductionReportLot extends Model
     protected $fillable = [
         'production_report_id',
         'numero_lot',
+        'arrivage_id',
+        'poids_matiere_premiere_kg',
         'type_produit',
         'quantite_declayee_kg',
         'poids_rcl_kg',
@@ -43,6 +45,8 @@ class ProductionReportLot extends Model
     ];
 
     protected $casts = [
+        'arrivage_id' => 'integer',
+        'poids_matiere_premiere_kg' => 'decimal:2',
         'quantite_declayee_kg' => 'decimal:2',
         'poids_rcl_kg' => 'decimal:2',
         'poids_mcl_kg' => 'decimal:2',
@@ -72,6 +76,14 @@ class ProductionReportLot extends Model
     public function productionReport()
     {
         return $this->belongsTo(ProductionReport::class);
+    }
+
+    /**
+     * Arrivage d'origine du lot (N° de lot = N° de bon d'arrivage).
+     */
+    public function arrivage()
+    {
+        return $this->belongsTo(Arrivage::class);
     }
 
     public function getTotalSachetsAttribute(): int

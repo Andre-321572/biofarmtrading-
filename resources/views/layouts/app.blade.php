@@ -190,6 +190,11 @@
                                 {{ __('Arrivages') }}
                             </x-nav-link-custom>
                         </li>
+                        <li>
+                            <x-nav-link-custom href="{{ route('rebuts-pelage.index') }}" :active="request()->routeIs('rebuts-pelage.*')" icon="stock">
+                                {{ __('Rebuts de pelage') }}
+                            </x-nav-link-custom>
+                        </li>
                     @endif
 
                     @if(Auth::user()->role === 'achat_cooperative' || Auth::user()->role === 'admin')
@@ -211,6 +216,20 @@
                         <li>
                             <x-nav-link-custom href="{{ route('rp.production-reports.index') }}" :active="request()->routeIs('rp.production-reports.*')" icon="reports">
                                 {{ __('Rapports Journaliers') }}
+                            </x-nav-link-custom>
+                        </li>
+                    @endif
+
+                    @if(Auth::user()->role === 'jus' || Auth::user()->role === 'admin')
+                        <li class="pt-6 pb-2 px-6 text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em]">Production des Jus</li>
+                        <li>
+                            <x-nav-link-custom href="{{ route('jus.reports.index') }}" :active="request()->routeIs('jus.reports.*')" icon="reports">
+                                {{ __('Rapports Jus') }}
+                            </x-nav-link-custom>
+                        </li>
+                        <li>
+                            <x-nav-link-custom href="{{ route('jus.bottles.index') }}" :active="request()->routeIs('jus.bottles.*')" icon="stock">
+                                {{ __('Bouteilles vides') }}
                             </x-nav-link-custom>
                         </li>
                     @endif

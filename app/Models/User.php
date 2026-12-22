@@ -50,6 +50,11 @@ class User extends Authenticatable
         return $this->role === 'rp';
     }
 
+    public function isJus()
+    {
+        return $this->role === 'jus';
+    }
+
     public function isAchatCooperative()
     {
         return $this->role === 'achat_cooperative';

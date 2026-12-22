@@ -189,7 +189,7 @@
                             <h2 class="text-xs font-black text-gray-900 uppercase tracking-wider">
                                 3. Saisie des Lots de Production & Coupes
                             </h2>
-                            <p class="text-[11px] text-gray-500">Mise à jour des poids déclayés, poids par coupe (kg) et sachets par format.</p>
+                            <p class="text-[11px] text-gray-500">Mise à jour des poids déclayés, poids par coupe (kg) et sachets par format. Le poids de matière première est repris automatiquement de l'arrivage correspondant au N° de lot.</p>
                         </div>
                     </div>
                     <button type="button" @click="addLot()" class="px-4 py-2 bg-amber-500 text-white rounded-lg text-xs font-bold hover:bg-amber-600 shadow-sm transition-colors flex items-center gap-1.5 self-start sm:self-auto">
@@ -216,6 +216,10 @@
                         <thead class="bg-slate-800 text-white">
                             <tr class="text-[10px] font-black uppercase tracking-wider text-left">
                                 <th class="px-3 py-3 whitespace-nowrap" style="min-width:160px; width:160px;">N° LOT *</th>
+                                <th class="px-3 py-3 text-right" style="min-width:160px; width:160px;">
+                                    MATIÈRE PREMIÈRE (KG)
+                                    <div class="text-[9px] font-semibold normal-case tracking-normal text-slate-300">Poids total de l'arrivage</div>
+                                </th>
                                 <th class="px-3 py-3 w-[170px]">PRODUIT</th>
                                 <th class="px-3 py-3 text-right" style="min-width:100px; width:100px;">DÉCLAYÉ (KG)</th>
                                 <th class="px-4 py-3 min-w-[500px] text-center">POIDS (KG) & SACHETS PAR FORMAT DE COUPE</th>
@@ -229,8 +233,26 @@
                                 <tr class="hover:bg-slate-50/70 transition-colors">
                                     <!-- N° Lot -->
                                     <td class="px-3 py-2 align-middle" style="min-width:160px; width:160px;">
-                                        <input type="text" :name="'lots['+index+'][numero_lot]'" x-model="lot.numero_lot" required
+                                        <input type="text" :name="'lots['+index+'][numero_lot]'" x-model="lot.numero_lot" @input="linkArrivage(lot, $event.target.value)"
+                                               list="arrivage-lots-list" autocomplete="off" required placeholder="ex: 287/ANAS/2026"
                                                class="w-full py-2 px-3 rounded-md border border-gray-300 text-sm font-bold focus:border-amber-500 focus:ring-amber-500 bg-white" style="min-width:136px;">
+                                        <input type="hidden" :name="'lots['+index+'][arrivage_id]'" :value="lot.arrivage_id || ''">
+                                    </td>
+
+                                    <!-- Poids Matière Première (automatique depuis l'arrivage) -->
+                                    <td class="px-3 py-2 align-middle" style="min-width:160px; width:160px;">
+                                        <template x-if="lot.arrivage_id">
+                                            <div class="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-right" :title="lot.arrivage_info">
+                                                <div class="text-sm font-black text-indigo-800" x-text="formatKg(lot.poids_matiere_premiere_kg)"></div>
+                                                <div class="text-[10px] font-semibold text-indigo-600 truncate" x-text="lot.arrivage_info"></div>
+                                            </div>
+                                        </template>
+                                        <template x-if="!lot.arrivage_id">
+                                            <div class="rounded-md border border-dashed border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[10px] font-semibold text-amber-700 leading-tight">
+                                                <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                                                <span x-text="lot.numero_lot ? 'Lot introuvable dans les arrivages' : 'Saisir le N° de lot'"></span>
+                                            </div>
+                                        </template>
                                     </td>
 
                                     <!-- Type Produit -->
@@ -439,6 +461,13 @@
                     </table>
                 </div>
 
+                <!-- N° de lots disponibles = N° de bon des arrivages -->
+                <datalist id="arrivage-lots-list">
+                    @foreach($arrivageLots as $a)
+                        <option value="{{ $a['ref'] }}">{{ $a['date'] }} · {{ $a['fruit'] }} · {{ number_format($a['total'], 2, ',', ' ') }} kg</option>
+                    @endforeach
+                </datalist>
+
                 <!-- Add Row Button Bottom -->
                 <div class="mt-4 flex justify-start">
                     <button type="button" @click="addLot()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5">
@@ -471,9 +500,44 @@ function productionEditForm() {
     return {
         submitting: false,
         lots: @json($report->lots),
+        arrivages: @json($arrivageLots),
+        init() {
+            this.lots.forEach(lot => {
+                const linkedId = lot.arrivage_id || null;
+                const storedKg = lot.poids_matiere_premiere_kg ?? null;
+                this.linkArrivage(lot);
+                if (!lot.arrivage_id && linkedId) {
+                    // N° de bon de l'arrivage modifié depuis l'enregistrement : on garde le lien existant
+                    lot.arrivage_id = linkedId;
+                    lot.poids_matiere_premiere_kg = storedKg;
+                    lot.arrivage_info = 'Arrivage lié (enregistré)';
+                }
+            });
+        },
+        // Même règle que Arrivage::normalizeLotNumber() côté PHP
+        normalizeLot(value) {
+            return String(value || '').trim().toUpperCase()
+                .replace(/^(LOT\s*)?((N[°º]|NO\.)\s*)?[:#\-]?\s*/, '')
+                .replace(/\s+/g, '')
+                .replace(/^0+(\d)/, '$1');
+        },
+        linkArrivage(lot, numero = null) {
+            const key = this.normalizeLot(numero ?? lot.numero_lot);
+            const a = key ? this.arrivages.find(x => x.key === key) : null;
+            lot.arrivage_id = a ? a.id : null;
+            lot.poids_matiere_premiere_kg = a ? a.total : null;
+            lot.arrivage_info = a ? ('Arrivage du ' + a.date + ' · ' + a.fruit) : '';
+        },
+        formatKg(value) {
+            if (value === null || value === undefined || value === '') return '-';
+            return Number(value).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kg';
+        },
         addLot() {
             this.lots.push({
-                numero_lot: 'Lot 001/ANA/' + new Date().getFullYear(),
+                numero_lot: '',
+                arrivage_id: null,
+                poids_matiere_premiere_kg: null,
+                arrivage_info: '',
                 type_produit: 'Ananas Cayenne Lisse',
                 quantite_declayee_kg: 0,
                 poids_rcl_kg: 0, poids_mcl_kg: 0, poids_rps_kg: 0, poids_mps_kg: 0, poids_lpa_kg: 0,
@@ -495,6 +559,14 @@ function productionEditForm() {
         },
         onFruitChange(index) {
             let lot = this.lots[index];
+            if (lot.arrivage_id) {
+                // N° de lot lié à un arrivage : ne pas le modifier
+                if (lot.type_produit === 'Papaye') {
+                    lot.cl_ttpm_kg = 0;
+                    lot.sachets_ttpm_1kg = 0;
+                }
+                return;
+            }
             if (lot.type_produit === 'Papaye') {
                 if (!lot.numero_lot || lot.numero_lot.includes('ANA')) {
                     lot.numero_lot = lot.numero_lot ? lot.numero_lot.replace('ANA', 'PAP') : 'Lot 001/PAP/2026';
@@ -511,6 +583,7 @@ function productionEditForm() {
                     lot.numero_lot = lot.numero_lot ? lot.numero_lot.replace('PAP', 'ANA') : 'Lot 001/ANA/2026';
                 }
             }
+            this.linkArrivage(lot);
         }
     }
 }
