@@ -101,7 +101,7 @@
                                     <td class="px-6 py-2.5 text-xs text-gray-500">{{ $pesee->user->name ?? '-' }} · {{ $pesee->created_at->format('d/m H:i') }}</td>
                                     <td class="px-6 py-2.5 text-center">
                                         <form action="{{ route('rebuts-pelage.destroy', $pesee) }}" method="POST"
-                                              onsubmit="return confirm('Supprimer cette pesée de {{ number_format($pesee->poids_kg, 2, ',', ' ') }} kg ?');">
+                                              data-confirm="Supprimer cette pesée de {{ number_format($pesee->poids_kg, 2, ',', ' ') }} kg ?">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="p-1.5 text-gray-300 hover:text-rose-600 hover:bg-rose-50 rounded-lg" title="Supprimer cette pesée">

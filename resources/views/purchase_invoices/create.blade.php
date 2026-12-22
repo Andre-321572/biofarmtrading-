@@ -322,11 +322,13 @@
             },
 
             clearAll() {
-                if(confirm('Vider tout le bordereau ?')) {
-                    this.weights = Array(200).fill(null);
-                    this.calibres = Array(200).fill('PF');
-                    document.querySelectorAll('.signature-pad').forEach(c => sigPads[c.id].clear());
-                }
+                appConfirm('Les pesées, les calibres et les signatures du bordereau seront effacés.', { title: 'Vider tout le bordereau ?', ok: 'Tout vider', variant: 'danger' })
+                    .then(ok => {
+                        if (!ok) return;
+                        this.weights = Array(200).fill(null);
+                        this.calibres = Array(200).fill('PF');
+                        document.querySelectorAll('.signature-pad').forEach(c => sigPads[c.id].clear());
+                    });
             },
 
             totalWeight() { return this.weights.reduce((s, w) => s + (parseFloat(w) || 0), 0); },

@@ -212,7 +212,7 @@
                                                 <button @click="$dispatch('edit-worker', { id: '{{ $worker->id }}', last_name: '{{ addslashes($worker->last_name) }}', first_name: '{{ addslashes($worker->first_name) }}', shift: '{{ $worker->shift }}' })" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-white rounded-lg transition-all" title="Modifier">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                                                 </button>
-                                                <form action="{{ route($prefix . ($prefix == 'admin.' ? 'workers.destroy' : 'attendance.destroy_worker'), $worker) }}" method="POST" onsubmit="return confirm('Supprimer cet ouvrier et tout son historique de pointage ?')" class="inline">
+                                                <form action="{{ route($prefix . ($prefix == 'admin.' ? 'workers.destroy' : 'attendance.destroy_worker'), $worker) }}" method="POST" data-confirm="Supprimer cet ouvrier et tout son historique de pointage ?" class="inline">
                                                     @csrf @method('DELETE')
                                                     <button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-white rounded-lg transition-all" title="Supprimer">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-4v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
@@ -310,7 +310,7 @@
                                                 <button @click="$dispatch('edit-worker', { id: '{{ $worker->id }}', last_name: '{{ addslashes($worker->last_name) }}', first_name: '{{ addslashes($worker->first_name) }}', shift: '{{ $worker->shift }}' })" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-white rounded-lg transition-all" title="Modifier">
                                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                                                 </button>
-                                                <form action="{{ route($prefix . ($prefix == 'admin.' ? 'workers.destroy' : 'attendance.destroy_worker'), $worker) }}" method="POST" onsubmit="return confirm('Supprimer cet ouvrier et tout son historique de pointage ?')" class="inline">
+                                                <form action="{{ route($prefix . ($prefix == 'admin.' ? 'workers.destroy' : 'attendance.destroy_worker'), $worker) }}" method="POST" data-confirm="Supprimer cet ouvrier et tout son historique de pointage ?" class="inline">
                                                     @csrf @method('DELETE')
                                                     <button type="submit" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-white rounded-lg transition-all" title="Supprimer">
                                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-4v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
@@ -421,7 +421,7 @@
             })
             .catch(error => {
                 console.error('Error:', error);
-                alert('Erreur lors de la sauvegarde.');
+                appAlert("Les heures n'ont pas pu être enregistrées. Vérifiez la connexion puis réessayez.", { title: 'Erreur lors de la sauvegarde', variant: 'error' });
             });
         }
 
@@ -455,7 +455,7 @@
             .catch(error => {
                 console.error('Error:', error);
                 updateVisual(iconDiv, currentStatus);
-                alert('Erreur lors de la mise à jour.');
+                appAlert("Le statut n'a pas pu être enregistré. Vérifiez la connexion puis réessayez.", { title: 'Erreur lors de la mise à jour', variant: 'error' });
             });
         }
 

@@ -142,7 +142,7 @@
                                                 <i class="fa-solid fa-file-excel"></i>
                                             </a>
                                             <form action="{{ route('rp.production-reports.destroy', $report) }}" method="POST" class="inline"
-                                                  onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer ce rapport de production ?');">
+                                                  data-confirm="Êtes-vous sûr de vouloir supprimer ce rapport de production ?">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Supprimer">

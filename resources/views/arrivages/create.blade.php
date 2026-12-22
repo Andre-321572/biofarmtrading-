@@ -299,7 +299,8 @@ function arrivageForm() {
         },
 
         clearAll() {
-            if (confirm('Effacer les 200 cases ?')) this.poids = Array(200).fill(0);
+            appConfirm('Toutes les pesées saisies sur la fiche seront effacées.', { title: 'Effacer les 200 cases ?', ok: 'Tout effacer', variant: 'danger' })
+                .then(ok => { if (ok) this.poids = Array(200).fill(0); });
         },
 
         colTotal(start, count) {
@@ -319,11 +320,11 @@ function arrivageForm() {
 
         submitForm() {
             if (!this.globalFruit) {
-                alert('Sélectionnez le type de fruit.');
+                appAlert('Sélectionnez le type de fruit avant d\'enregistrer.', { title: 'Fruit manquant' });
                 return;
             }
             if (this.filled() === 0) {
-                alert('Saisissez au moins un poids.');
+                appAlert('Saisissez au moins un poids dans la fiche.', { title: 'Aucune pesée' });
                 return;
             }
 

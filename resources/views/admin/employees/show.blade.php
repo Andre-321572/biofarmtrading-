@@ -151,7 +151,7 @@
             <div class="p-6 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
                 <span class="text-[11px] text-slate-400">Dossier créé le {{ $personnel->created_at ? $personnel->created_at->format('d/m/Y H:i') : '-' }}</span>
 
-                <form action="{{ route($prefix . 'employees.destroy', $personnel->id) }}" method="POST" onsubmit="return confirm('Confirmez-vous la suppression définitive du dossier de {{ addslashes($personnel->full_name) }} ?')">
+                <form action="{{ route($prefix . 'employees.destroy', $personnel->id) }}" method="POST" data-confirm="Confirmez-vous la suppression définitive du dossier de {{ $personnel->full_name }} ?">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="px-4 py-2 rounded-xl text-rose-600 hover:bg-rose-100 text-xs font-bold transition-all">

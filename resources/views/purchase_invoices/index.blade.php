@@ -68,7 +68,7 @@
                                     <i class="fa-solid fa-file-pdf"></i>
                                 </a>
                                 @can('delete', $invoice)
-                                <form action="{{ route('purchase_invoices.destroy', $invoice) }}" method="POST" onsubmit="return confirm('Supprimer ?')">
+                                <form action="{{ route('purchase_invoices.destroy', $invoice) }}" method="POST" data-confirm="Supprimer la facture d'achat {{ $invoice->bon_no }} ?">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="text-gray-400 hover:text-red-600">
                                         <i class="fa-solid fa-trash-can"></i>

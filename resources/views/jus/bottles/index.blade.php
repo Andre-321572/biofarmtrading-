@@ -137,7 +137,7 @@
                                     <td class="px-5 py-2.5 text-right font-black {{ $row['stock'] < 0 ? 'text-rose-600' : 'text-gray-900' }}">{{ number_format($row['stock'], 0, ',', ' ') }}</td>
                                     <td class="px-5 py-2.5 text-center">
                                         @if($row['movement'])
-                                            <form action="{{ route('jus.bottles.destroy', $row['movement']) }}" method="POST" onsubmit="return confirm('Supprimer ce mouvement ?');">
+                                            <form action="{{ route('jus.bottles.destroy', $row['movement']) }}" method="POST" data-confirm="Supprimer ce mouvement ?">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="p-1.5 text-gray-300 hover:text-rose-600 hover:bg-rose-50 rounded-lg" title="Supprimer"><i class="fa-solid fa-trash text-xs"></i></button>

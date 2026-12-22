@@ -148,7 +148,7 @@
                                             <i class="fa-solid fa-file-excel"></i>
                                         </a>
 
-                                        <form action="{{ route('arrivages.destroy', $arrivage) }}" method="POST" class="inline" onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cet arrivage ?');">
+                                        <form action="{{ route('arrivages.destroy', $arrivage) }}" method="POST" class="inline" data-confirm="Êtes-vous sûr de vouloir supprimer cet arrivage ?">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors group-hover:bg-white" title="Supprimer">

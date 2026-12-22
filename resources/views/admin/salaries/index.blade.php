@@ -400,7 +400,7 @@
                                             <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200">
                                                 Ancien
                                             </span>
-                                            <form method="POST" action="{{ route($prefix . 'workers.update_status', $w->id) }}" class="mt-1" onsubmit="return confirm('Confirmez-vous la remise en période d\'essai pour cet ouvrier (taux 218,75 F/h) ?');">
+                                            <form method="POST" action="{{ route($prefix . 'workers.update_status', $w->id) }}" class="mt-1" data-confirm="Confirmez-vous la remise en période d'essai pour cet ouvrier (taux 218,75 F/h) ?" data-confirm-title="Remise en période d'essai">
                                                 @csrf
                                                 @method('PATCH')
                                                 <input type="hidden" name="action" value="revert_trial">

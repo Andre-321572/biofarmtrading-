@@ -193,7 +193,7 @@
                                             <a href="{{ route('jus.reports.edit', $report) }}" class="p-2 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors" title="Modifier"><i class="fa-solid fa-pen-to-square"></i></a>
                                             <a href="{{ route('jus.reports.pdf', $report) }}" class="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Télécharger PDF"><i class="fa-solid fa-file-pdf"></i></a>
                                             <form action="{{ route('jus.reports.destroy', $report) }}" method="POST" class="inline"
-                                                  onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer ce rapport ?');">
+                                                  data-confirm="Êtes-vous sûr de vouloir supprimer ce rapport ?">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="p-2 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="Supprimer"><i class="fa-solid fa-trash"></i></button>

@@ -313,19 +313,20 @@ function rebutsForm(lots, lotId, poids, parGroupe) {
         },
 
         clearAll() {
-            if (confirm('Effacer toutes les cases ?')) this.poids = this.poids.map(() => '');
+            appConfirm('Toutes les pesées saisies sur la fiche seront effacées.', { title: 'Effacer toutes les cases ?', ok: 'Tout effacer', variant: 'danger' })
+                .then(ok => { if (ok) this.poids = this.poids.map(() => ''); });
         },
 
         submitForm() {
             if (this.submitting) return;
-            if (!this.lot) { alert("Sélectionnez le lot d'arrivage."); return; }
-            if (this.filled() === 0) { alert('Saisissez au moins un poids.'); return; }
+            if (!this.lot) { appAlert("Sélectionnez le lot d'arrivage.", { title: 'Lot manquant' }); return; }
+            if (this.filled() === 0) { appAlert('Saisissez au moins un poids dans la fiche.', { title: 'Aucune pesée' }); return; }
             if (this.lot.date_iso && this.datePelage && this.datePelage < this.lot.date_iso) {
-                alert("La date du pelage ne peut pas être antérieure à l'arrivage du lot (" + this.lot.date + ').');
+                appAlert("La date du pelage ne peut pas être antérieure à l'arrivage du lot (" + this.lot.date + ').', { title: 'Date du pelage incorrecte' });
                 return;
             }
             if (this.depasse()) {
-                alert("Le total des rebuts (" + this.kg(this.totalLot()) + ") dépasse le poids de l'arrivage (" + this.kg(this.lot.total) + ').');
+                appAlert("Le total des rebuts (" + this.kg(this.totalLot()) + ") dépasse le poids de l'arrivage (" + this.kg(this.lot.total) + ').', { title: 'Poids trop élevé', variant: 'error' });
                 return;
             }
             this.submitting = true;

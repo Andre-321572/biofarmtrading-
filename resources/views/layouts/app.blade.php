@@ -310,6 +310,12 @@
                 </div>
             </main>
         </div>
+        {{-- Fenêtre de confirmation / d'alerte (remplace confirm() et alert() du navigateur) --}}
+        @include('partials.app-dialog')
+
+        {{-- Scripts ajoutés par certaines pages (push « scripts ») --}}
+        @stack('scripts')
+
         <!-- PWA Registration & Install -->
         <script src="{{ asset('js/pwa-install.js') }}" defer></script>
         <script>

@@ -360,7 +360,7 @@
                                                 </form>
                                             @else
                                                 <!-- Remettre en période d'essai (Remédier à une erreur) -->
-                                                <form method="POST" action="{{ route($prefix . 'workers.update_status', $worker->id) }}" onsubmit="return confirm('Confirmez-vous la remise en période d\'essai pour cet ouvrier (taux 218,75 F/h) ?');">
+                                                <form method="POST" action="{{ route($prefix . 'workers.update_status', $worker->id) }}" data-confirm="Confirmez-vous la remise en période d'essai pour cet ouvrier (taux 218,75 F/h) ?" data-confirm-title="Remise en période d'essai">
                                                     @csrf
                                                     @method('PATCH')
                                                     <input type="hidden" name="action" value="revert_trial">
