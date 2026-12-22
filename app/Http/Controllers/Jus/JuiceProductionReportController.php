@@ -18,43 +18,37 @@ class JuiceProductionReportController extends Controller
 {
     public function index(Request $request)
     {
-        $query = JuiceProductionReport::with('lines', 'user')
+        // Filtres de la liste (réutilisés pour le total en bas de la liste)
+        $filters = function ($q) use ($request) {
+            if ($request->filled('search')) {
+                $q->where('reference', 'like', '%' . $request->search . '%');
+            }
+            if ($request->filled('date_start')) {
+                $q->whereDate('date_production', '>=', $request->date_start);
+            }
+            if ($request->filled('date_end')) {
+                $q->whereDate('date_production', '<=', $request->date_end);
+            }
+        };
+
+        $reports = JuiceProductionReport::with('lines', 'user')
+            ->where($filters)
             ->orderByDesc('date_production')
-            ->orderByDesc('id');
+            ->orderByDesc('id')
+            ->paginate(15)
+            ->withQueryString();
 
-        if ($request->filled('search')) {
-            $query->where('reference', 'like', '%' . $request->search . '%');
-        }
-        if ($request->filled('date_start')) {
-            $query->whereDate('date_production', '>=', $request->date_start);
-        }
-        if ($request->filled('date_end')) {
-            $query->whereDate('date_production', '<=', $request->date_end);
-        }
-
-        $reports = $query->paginate(15)->withQueryString();
-
-        // Récapitulatif du mois en cours, par variante
-        $monthLines = JuiceProductionLine::whereHas('report', fn ($q) => $q->whereBetween('date_production', [
+        // Bouteilles de jus : mois en cours, depuis le début, et rapports listés (toutes les pages)
+        $monthTotals = JuiceProductionLine::bottleTotals(fn ($q) => $q->whereBetween('date_production', [
             Carbon::now()->startOfMonth()->toDateString(),
             Carbon::now()->endOfMonth()->toDateString(),
-        ]))->get();
-
-        $monthSummary = [];
-        foreach (JuiceProductionLine::VARIANTES as $key => $variante) {
-            $lines = $monthLines->where('variante', $key);
-            $monthSummary[$key] = [
-                'label' => $variante['label'],
-                'produites' => (int) $lines->sum('bouteilles_produites'),
-                'cassees' => (int) $lines->sum('bouteilles_cassees'),
-                'etiquetees' => (int) $lines->sum('bouteilles_etiquetees'),
-                'non_etiquetees' => (int) $lines->sum(fn ($l) => $l->bouteilles_non_etiquetees),
-            ];
-        }
+        ]));
+        $generalTotals = JuiceProductionLine::bottleTotals();
+        $listTotals = JuiceProductionLine::bottleTotals($filters)['total'];
 
         $stockBouteilles = EmptyBottleMovement::stock();
 
-        return view('jus.reports.index', compact('reports', 'monthSummary', 'stockBouteilles'));
+        return view('jus.reports.index', compact('reports', 'monthTotals', 'generalTotals', 'listTotals', 'stockBouteilles'));
     }
 
     public function create()

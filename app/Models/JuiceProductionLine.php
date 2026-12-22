@@ -120,6 +120,48 @@ class JuiceProductionLine extends Model
         'bouteilles_etiquetees' => 'integer',
     ];
 
+    /**
+     * Totaux de bouteilles par variante (et tous jus confondus), calculés en base.
+     * $reports filtre les rapports pris en compte (période, recherche…) ; null = tous.
+     *
+     * @return array{variantes: array<string, array>, total: array}
+     */
+    public static function bottleTotals(?\Closure $reports = null): array
+    {
+        $query = self::query();
+        if ($reports) {
+            // (pas de when() : il exécuterait la closure sur la requête des lignes)
+            $query->whereHas('report', $reports);
+        }
+
+        $rows = $query
+            ->selectRaw('variante, SUM(bouteilles_produites) as produites, SUM(bouteilles_cassees) as cassees, SUM(bouteilles_etiquetees) as etiquetees')
+            ->groupBy('variante')
+            ->get()
+            ->keyBy('variante');
+
+        $variantes = [];
+        foreach (self::VARIANTES as $key => $variante) {
+            $row = $rows->get($key);
+            $produites = (int) ($row->produites ?? 0);
+            $etiquetees = (int) ($row->etiquetees ?? 0);
+            $variantes[$key] = [
+                'label' => $variante['label'],
+                'produites' => $produites,
+                'cassees' => (int) ($row->cassees ?? 0),
+                'etiquetees' => $etiquetees,
+                'non_etiquetees' => max(0, $produites - $etiquetees),
+            ];
+        }
+
+        $total = [];
+        foreach (['produites', 'cassees', 'etiquetees', 'non_etiquetees'] as $col) {
+            $total[$col] = array_sum(array_column($variantes, $col));
+        }
+
+        return ['variantes' => $variantes, 'total' => $total];
+    }
+
     public function report()
     {
         return $this->belongsTo(JuiceProductionReport::class, 'juice_production_report_id');

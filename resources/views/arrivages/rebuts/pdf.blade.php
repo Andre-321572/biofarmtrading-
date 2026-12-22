@@ -39,9 +39,6 @@
         .summary-table { width: 100%; border-collapse: collapse; margin-top: 10px; border: 2.5px solid #34495e; }
         .summary-label { background-color: #f8f8f8; padding: 8px 10px; font-weight: bold; text-transform: uppercase; font-size: 10px; width: 65%; border-right: 1px solid #34495e; border-bottom: 1px solid #ccc; }
         .summary-value { padding: 8px 10px; font-weight: bold; font-size: 14px; text-align: right; border-bottom: 1px solid #ccc; }
-        .signature-table { width: 100%; margin-top: 25px; border-collapse: collapse; }
-        .signature-table td { width: 50%; text-align: center; font-size: 9px; font-weight: bold; vertical-align: top; }
-        .sig-line { margin-top: 45px; border-bottom: 1px solid #999; width: 170px; margin-left: auto; margin-right: auto; }
         .r { text-align: right; }
         .c { text-align: center; }
     </style>
@@ -181,13 +178,6 @@
         <tr>
             <td class="summary-label" style="border-bottom: none;">Nombre de pesées :</td>
             <td class="summary-value" style="border-bottom: none;">{{ $summary['nb_pesees'] }} sur {{ $summary['par_jour']->count() }} jour(s)</td>
-        </tr>
-    </table>
-
-    <table class="signature-table">
-        <tr>
-            <td>Le Responsable Arrivage<div class="sig-line"></div></td>
-            <td>La Direction Générale (DG)<div class="sig-line"></div></td>
         </tr>
     </table>
 </body>

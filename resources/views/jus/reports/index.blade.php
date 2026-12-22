@@ -17,6 +17,16 @@
                 <p class="text-sm text-gray-500 mt-1 sm:pl-14">Rapports journaliers : matières premières, bouteilles, étiquetage, tamis et bassines.</p>
             </div>
             <div class="flex flex-wrap items-center gap-3 self-start md:self-auto">
+                <div class="inline-flex items-center gap-3 px-4 py-2 rounded-xl border bg-lime-50 border-lime-200">
+                    <i class="fa-solid fa-bottle-water text-xl text-lime-700"></i>
+                    <span>
+                        <span class="block text-[10px] font-bold text-lime-800/70 uppercase">Bouteilles de jus produites (total)</span>
+                        <span class="block text-lg font-black text-gray-900">
+                            {{ number_format($generalTotals['total']['produites'], 0, ',', ' ') }}
+                            <span class="text-xs font-bold text-gray-500">· {{ $L::formatQty($L::volumeLitres($generalTotals['total']['produites']), 'L') }}</span>
+                        </span>
+                    </span>
+                </div>
                 <a href="{{ route('jus.bottles.index') }}"
                    class="inline-flex items-center gap-3 px-4 py-2 rounded-xl border {{ $stockBouteilles > 0 ? 'bg-white border-gray-200' : 'bg-rose-50 border-rose-200' }} hover:shadow-sm transition">
                     <i class="fa-solid fa-wine-bottle text-xl {{ $stockBouteilles > 0 ? 'text-lime-700' : 'text-rose-600' }}"></i>
@@ -42,32 +52,58 @@
             </div>
         @endif
 
-        <!-- Récapitulatif du mois -->
+        <!-- Bouteilles de jus : mois en cours + depuis le début -->
+        @php
+            $nb = fn ($n) => number_format($n, 0, ',', ' ');
+            $moisLabel = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'][now()->month - 1] . ' ' . now()->year;
+        @endphp
         <h2 class="text-xs font-black text-gray-500 uppercase tracking-wider mb-3">
-            Récapitulatif de {{ ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'][now()->month - 1] }} {{ now()->year }}
+            Bouteilles de jus (330 ml) — {{ $moisLabel }} et total depuis le début
         </h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-8">
-            @foreach($monthSummary as $key => $s)
-                @php $theme = $L::THEMES[$key]; @endphp
-                <div class="bg-white rounded-xl border {{ $theme['soft'] }} overflow-hidden shadow-xs">
+            @foreach($monthTotals['variantes'] as $key => $s)
+                @php $theme = $L::THEMES[$key]; $g = $generalTotals['variantes'][$key]; @endphp
+                <div class="bg-white rounded-xl border {{ $theme['soft'] }} overflow-hidden shadow-xs flex flex-col">
                     <div class="px-4 py-2 {{ $theme['header'] }} text-xs font-black uppercase tracking-wider">{{ $s['label'] }}</div>
-                    <div class="p-4">
-                        <div class="text-2xl font-black text-gray-900">{{ $s['produites'] }} <span class="text-xs font-bold text-gray-400">bouteilles · {{ $L::formatQty($L::volumeLitres($s['produites']), 'L') }}</span></div>
-                        <div class="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] font-bold whitespace-nowrap">
-                            <span class="text-emerald-700">{{ $s['etiquetees'] }} étiq.</span>
-                            <span class="text-amber-700">{{ $s['non_etiquetees'] }} non étiq.</span>
-                            <span class="text-rose-600">{{ $s['cassees'] }} cassées</span>
+                    <div class="p-4 flex-1">
+                        <div class="text-[10px] font-bold text-gray-400 uppercase">{{ $moisLabel }}</div>
+                        <div class="text-2xl font-black text-gray-900">{{ $nb($s['produites']) }} <span class="text-xs font-bold text-gray-400">bouteilles · {{ $L::formatQty($L::volumeLitres($s['produites']), 'L') }}</span></div>
+                        <div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] font-bold whitespace-nowrap">
+                            <span class="text-emerald-700">{{ $nb($s['etiquetees']) }} étiq.</span>
+                            <span class="text-amber-700">{{ $nb($s['non_etiquetees']) }} non étiq.</span>
+                            <span class="text-rose-600">{{ $nb($s['cassees']) }} cassées</span>
+                        </div>
+                    </div>
+                    <div class="px-4 py-2.5 bg-gray-50 border-t border-gray-100">
+                        <div class="text-[10px] font-bold text-gray-400 uppercase">Total depuis le début</div>
+                        <div class="text-base font-black text-gray-900">{{ $nb($g['produites']) }} <span class="text-[11px] font-bold text-gray-400">bouteilles · {{ $L::formatQty($L::volumeLitres($g['produites']), 'L') }}</span></div>
+                        <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] font-bold">
+                            <span class="text-emerald-700 whitespace-nowrap">{{ $nb($g['etiquetees']) }} étiq.</span>
+                            <span class="text-amber-700 whitespace-nowrap">{{ $nb($g['non_etiquetees']) }} non étiq.</span>
                         </div>
                     </div>
                 </div>
             @endforeach
-            <div class="bg-slate-900 text-white rounded-xl p-4 shadow-xs">
-                <div class="text-xs font-black uppercase tracking-wider text-slate-400 mb-2">Total du mois</div>
-                <div class="text-2xl font-black">{{ collect($monthSummary)->sum('produites') }} <span class="text-xs font-bold text-slate-400">bouteilles · {{ $L::formatQty($L::volumeLitres(collect($monthSummary)->sum('produites')), 'L') }}</span></div>
-                <div class="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] font-bold whitespace-nowrap">
-                    <span class="text-emerald-400">{{ collect($monthSummary)->sum('etiquetees') }} étiq.</span>
-                    <span class="text-amber-400">{{ collect($monthSummary)->sum('non_etiquetees') }} non étiq.</span>
-                    <span class="text-rose-400">{{ collect($monthSummary)->sum('cassees') }} cassées</span>
+            @php $m = $monthTotals['total']; $g = $generalTotals['total']; @endphp
+            <div class="bg-slate-900 text-white rounded-xl shadow-xs overflow-hidden flex flex-col">
+                <div class="px-4 py-2 bg-slate-800 text-xs font-black uppercase tracking-wider text-slate-300">Tous les jus</div>
+                <div class="p-4 flex-1">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase">{{ $moisLabel }}</div>
+                    <div class="text-2xl font-black">{{ $nb($m['produites']) }} <span class="text-xs font-bold text-slate-400">bouteilles · {{ $L::formatQty($L::volumeLitres($m['produites']), 'L') }}</span></div>
+                    <div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] font-bold whitespace-nowrap">
+                        <span class="text-emerald-400">{{ $nb($m['etiquetees']) }} étiq.</span>
+                        <span class="text-amber-400">{{ $nb($m['non_etiquetees']) }} non étiq.</span>
+                        <span class="text-rose-400">{{ $nb($m['cassees']) }} cassées</span>
+                    </div>
+                </div>
+                <div class="px-4 py-2.5 bg-lime-700 border-t border-lime-800">
+                    <div class="text-[10px] font-bold text-lime-100 uppercase">Total général depuis le début</div>
+                    <div class="text-xl font-black">{{ $nb($g['produites']) }} <span class="text-[11px] font-bold text-lime-100">bouteilles · {{ $L::formatQty($L::volumeLitres($g['produites']), 'L') }}</span></div>
+                    <div class="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] font-bold text-lime-50">
+                        <span class="whitespace-nowrap">{{ $nb($g['etiquetees']) }} étiq.</span>
+                        <span class="whitespace-nowrap">{{ $nb($g['non_etiquetees']) }} non étiq.</span>
+                        <span class="whitespace-nowrap">{{ $nb($g['cassees']) }} cassées</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -136,7 +172,7 @@
                                         </div>
                                     </td>
                                     <td class="px-4 py-4 whitespace-nowrap text-right">
-                                        <div class="font-black text-base text-gray-900">{{ $report->total_bouteilles }}</div>
+                                        <div class="font-black text-base text-gray-900">{{ number_format($report->total_bouteilles, 0, ',', ' ') }}</div>
                                         <div class="text-[11px] font-bold">
                                             <span class="text-rose-600">{{ $report->total_cassees }} cassée(s)</span> ·
                                             <span class="{{ $report->total_non_etiquetees > 0 ? 'text-amber-700' : 'text-emerald-700' }}">{{ $report->total_non_etiquetees }} non étiq.</span>
@@ -167,6 +203,24 @@
                                 </tr>
                             @endforeach
                         </tbody>
+                        <tfoot class="bg-slate-900 text-white">
+                            <tr>
+                                <td colspan="3" class="px-4 py-3 text-xs font-black uppercase tracking-wider">
+                                    {{ request()->anyFilled(['search', 'date_start', 'date_end']) ? 'Total des rapports filtrés' : 'Total de tous les rapports' }}
+                                    <span class="text-slate-400 normal-case font-bold">({{ $reports->total() }} rapport{{ $reports->total() > 1 ? 's' : '' }})</span>
+                                </td>
+                                <td class="px-4 py-3 whitespace-nowrap text-right">
+                                    <div class="font-black text-base">{{ number_format($listTotals['produites'], 0, ',', ' ') }} <span class="text-[11px] font-bold text-slate-400">bouteilles</span></div>
+                                    <div class="text-[11px] font-bold">
+                                        <span class="text-rose-400">{{ number_format($listTotals['cassees'], 0, ',', ' ') }} cassée(s)</span> ·
+                                        <span class="text-amber-400">{{ number_format($listTotals['non_etiquetees'], 0, ',', ' ') }} non étiq.</span>
+                                    </div>
+                                </td>
+                                <td colspan="2" class="px-4 py-3 text-[11px] font-bold text-slate-400 whitespace-nowrap">
+                                    soit {{ $L::formatQty($L::volumeLitres($listTotals['produites']), 'L') }} de jus
+                                </td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
 

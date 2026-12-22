@@ -30,9 +30,6 @@
         .rose { color: #e11d48; }
         .green { color: #047857; }
         .amber { color: #b45309; }
-        .signatures { width: 100%; margin-top: 35px; border-collapse: collapse; }
-        .signatures td { width: 50%; text-align: center; vertical-align: top; font-size: 10px; font-weight: bold; }
-        .sig-line { margin-top: 45px; border-bottom: 1px solid #9ca3af; width: 180px; margin-left: auto; margin-right: auto; }
     </style>
 </head>
 <body>
@@ -185,21 +182,6 @@
             <div style="background-color: #f3f4f6; padding: 6px 10px; font-size: 9px; border: 1px solid #e5e7eb;">{{ $report->notes }}</div>
         </div>
     @endif
-
-    <table class="signatures">
-        <tr>
-            <td>
-                Responsable Production des Jus
-                <div class="sig-line"></div>
-                <span style="font-size: 8px; color: #6b7280; font-style: italic;">{{ $report->user->name ?? 'Signature' }}</span>
-            </td>
-            <td>
-                La Direction Générale (DG)
-                <div class="sig-line"></div>
-                <span style="font-size: 8px; color: #6b7280; font-style: italic;">Visa & Accord</span>
-            </td>
-        </tr>
-    </table>
 
 </body>
 </html>
