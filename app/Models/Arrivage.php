@@ -162,33 +162,94 @@ class Arrivage extends Model
     }
 
     /**
-     * Retrouve l'arrivage correspondant à un N° de lot (N° de bon), ou null.
+     * Décompose un N° de lot en numéro de bon, code fruit et année.
+     * Ex. « Lot 395/ANA/2026 » => [395, 'ANA', 2026] ; « 286/ANA » => [286, 'ANA', null].
+     * Même règle que parseLot() côté JavaScript (rapport journalier de production).
      */
-    public static function findByLotNumber(?string $lot): ?self
+    public static function parseLotNumber(?string $value): ?array
+    {
+        $key = self::normalizeLotNumber($value);
+        if (!preg_match('~^(\d+)(?:[/.\-]?([A-Z]+))?(?:[/.\-]?(\d{4}|\d{2}))?[/.\-]?$~', $key, $m)) {
+            return null;
+        }
+
+        $year = isset($m[3]) && $m[3] !== '' ? (int) $m[3] : null;
+        if ($year !== null && $year < 100) {
+            $year += 2000;
+        }
+
+        return ['num' => (int) $m[1], 'code' => $m[2] ?? '', 'year' => $year];
+    }
+
+    /**
+     * Deux N° de lot désignent-ils le même bon ? Même numéro, code fruit compatible
+     * (comparé sur 3 lettres : ANA = ANAS) et même année quand elle est indiquée des deux côtés.
+     */
+    public static function lotPartsMatch(array $saisi, array $bon): bool
+    {
+        if ($saisi['num'] !== $bon['num']) {
+            return false;
+        }
+        if ($saisi['code'] !== '' && $bon['code'] !== '') {
+            $n = min(3, strlen($saisi['code']), strlen($bon['code']));
+            if (strncmp($saisi['code'], $bon['code'], $n) !== 0) {
+                return false;
+            }
+        }
+
+        return $saisi['year'] === null || $bon['year'] === null || $saisi['year'] === $bon['year'];
+    }
+
+    /**
+     * Retrouve l'arrivage correspondant à un N° de lot (N° de bon), ou null.
+     * Correspondance exacte d'abord, puis tolérante (« Lot 395/ANA » trouve le bon 395/ANAS/2026).
+     * $dateMax : ignore les arrivages postérieurs à cette date (ex. date du rapport de production).
+     */
+    public static function findByLotNumber(?string $lot, ?string $dateMax = null): ?self
     {
         $key = self::normalizeLotNumber($lot);
         if ($key === '') {
             return null;
         }
+        $dateOk = fn ($a) => $dateMax === null || !$a->date_arrivage
+            || $a->date_arrivage->toDateString() <= substr($dateMax, 0, 10);
 
-        // 1) N° de bon personnalisé
-        $customId = self::whereNotNull('custom_bon_ref')->where('custom_bon_ref', '!=', '')
-            ->get(['id', 'custom_bon_ref'])
-            ->first(fn ($a) => self::normalizeLotNumber($a->custom_bon_ref) === $key)?->id;
+        $customs = self::whereNotNull('custom_bon_ref')->where('custom_bon_ref', '!=', '')
+            ->get(['id', 'custom_bon_ref', 'date_arrivage']);
 
-        if ($customId) {
-            return self::withLotSummary()->find($customId);
+        // 1) Correspondance exacte : N° de bon personnalisé
+        $exact = $customs->first(fn ($a) => self::normalizeLotNumber($a->custom_bon_ref) === $key && $dateOk($a));
+        if ($exact) {
+            return self::withLotSummary()->find($exact->id);
         }
 
-        // 2) N° de bon automatique : NNN/FRUIT/AAAA (NNN = id de l'arrivage)
-        if (preg_match('/^(\d+)\//', $key, $m)) {
-            $arrivage = self::withLotSummary()->find((int) $m[1]);
-            if ($arrivage && self::normalizeLotNumber($arrivage->bon_ref) === $key) {
-                return $arrivage;
-            }
+        // 2) Correspondance exacte : N° de bon automatique NNN/FRUIT/AAAA (NNN = id de l'arrivage)
+        $parts = self::parseLotNumber($lot);
+        $auto = $parts ? self::withLotSummary()->find($parts['num']) : null;
+        if ($auto && $auto->custom_bon_ref) {
+            $auto = null; // ce bon est affiché sous son N° personnalisé
+        }
+        if ($auto && $dateOk($auto) && self::normalizeLotNumber($auto->bon_ref) === $key) {
+            return $auto;
+        }
+        if (!$parts) {
+            return null;
         }
 
-        return null;
+        // 3) Correspondance tolérante (code fruit abrégé, année absente...) : le bon le plus récent
+        $candidats = $customs->filter(function ($a) use ($parts, $dateOk) {
+            $bon = self::parseLotNumber($a->custom_bon_ref);
+            return $bon && self::lotPartsMatch($parts, $bon) && $dateOk($a);
+        });
+        if ($auto && $dateOk($auto) && ($bon = self::parseLotNumber($auto->bon_ref)) && self::lotPartsMatch($parts, $bon)) {
+            $candidats->push($auto);
+        }
+
+        $best = $candidats
+            ->sortByDesc(fn ($a) => optional($a->date_arrivage)->format('Ymd') . str_pad((string) $a->id, 10, '0', STR_PAD_LEFT))
+            ->first();
+
+        return $best ? self::withLotSummary()->find($best->id) : null;
     }
 
     /**
@@ -209,7 +270,10 @@ class Arrivage extends Model
             'id' => $a->id,
             'ref' => $a->bon_ref,
             'key' => self::normalizeLotNumber($a->bon_ref),
+            // Numéro / code fruit / année du bon : correspondance tolérante côté JavaScript
+            'parts' => self::parseLotNumber($a->bon_ref),
             'date' => optional($a->date_arrivage)->format('d/m/Y'),
+            'date_iso' => optional($a->date_arrivage)->toDateString(),
             'fruit' => self::fruitLabelFor($a->first_fruit, $a->first_variete),
             'total' => round((float) $a->total_general, 2),
         ])->values();

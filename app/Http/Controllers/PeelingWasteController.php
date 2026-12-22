@@ -69,7 +69,6 @@ class PeelingWasteController extends Controller
 
         $lotOptions = $lotOptions->map(fn ($o) => $o + [
             'rebuts' => round((float) ($dejaSaisi[$o['id']] ?? 0), 2),
-            'date_iso' => $o['date'] ? \Carbon\Carbon::createFromFormat('d/m/Y', $o['date'])->toDateString() : null,
         ])->values();
 
         $selectedLot = (int) old('arrivage_id', $lotId ?: ($lotOptions->first()['id'] ?? 0));

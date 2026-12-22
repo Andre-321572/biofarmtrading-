@@ -21,11 +21,15 @@ return new class extends Migration
             $table->decimal('poids_matiere_premiere_kg', 10, 2)->nullable()->after('arrivage_id');
         });
 
-        // Rattache les lots déjà saisis aux arrivages existants.
-        DB::table('production_report_lots')->select('id', 'numero_lot')->orderBy('id')
+        // Rattache les lots déjà saisis aux arrivages existants
+        // (uniquement des arrivages arrivés au plus tard le jour du rapport).
+        DB::table('production_report_lots')
+            ->join('production_reports', 'production_reports.id', '=', 'production_report_lots.production_report_id')
+            ->select('production_report_lots.id', 'production_report_lots.numero_lot', 'production_reports.date_rapport')
+            ->orderBy('production_report_lots.id')
             ->chunkById(200, function ($lots) {
                 foreach ($lots as $lot) {
-                    $arrivage = Arrivage::findByLotNumber($lot->numero_lot);
+                    $arrivage = Arrivage::findByLotNumber($lot->numero_lot, $lot->date_rapport);
                     if (!$arrivage) {
                         continue;
                     }
@@ -34,7 +38,7 @@ return new class extends Migration
                         'poids_matiere_premiere_kg' => round((float) $arrivage->total_general, 2),
                     ]);
                 }
-            });
+            }, 'production_report_lots.id', 'id');
     }
 
     public function down(): void

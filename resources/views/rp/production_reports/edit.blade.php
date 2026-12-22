@@ -521,9 +521,37 @@ function productionEditForm() {
                 .replace(/\s+/g, '')
                 .replace(/^0+(\d)/, '$1');
         },
+        // Même règle que Arrivage::parseLotNumber() côté PHP : « Lot 395/ANA/2026 » => 395, ANA, 2026
+        parseLot(value) {
+            const m = this.normalizeLot(value).match(/^(\d+)(?:[\/.\-]?([A-Z]+))?(?:[\/.\-]?(\d{4}|\d{2}))?[\/.\-]?$/);
+            if (!m) return null;
+            let year = m[3] ? parseInt(m[3], 10) : null;
+            if (year !== null && year < 100) year += 2000;
+            return { num: parseInt(m[1], 10), code: m[2] || '', year: year };
+        },
+        // Même règle que Arrivage::lotPartsMatch() : même numéro, code fruit comparé sur 3 lettres (ANA = ANAS), année facultative
+        lotPartsMatch(saisi, bon) {
+            if (!bon || saisi.num !== bon.num) return false;
+            if (saisi.code && bon.code) {
+                const n = Math.min(3, saisi.code.length, bon.code.length);
+                if (saisi.code.slice(0, n) !== bon.code.slice(0, n)) return false;
+            }
+            return saisi.year === null || bon.year === null || saisi.year === bon.year;
+        },
+        // Même règle que Arrivage::findByLotNumber() : correspondance exacte, sinon tolérante (bon le plus récent)
+        findArrivage(numero) {
+            const key = this.normalizeLot(numero);
+            if (!key) return null;
+            const exact = this.arrivages.find(x => x.key === key);
+            if (exact) return exact;
+            const saisi = this.parseLot(numero);
+            if (!saisi) return null;
+            const candidats = this.arrivages.filter(x => this.lotPartsMatch(saisi, x.parts));
+            candidats.sort((a, b) => (b.date_iso || '').localeCompare(a.date_iso || '') || b.id - a.id);
+            return candidats[0] || null;
+        },
         linkArrivage(lot, numero = null) {
-            const key = this.normalizeLot(numero ?? lot.numero_lot);
-            const a = key ? this.arrivages.find(x => x.key === key) : null;
+            const a = this.findArrivage(numero ?? lot.numero_lot);
             lot.arrivage_id = a ? a.id : null;
             lot.poids_matiere_premiere_kg = a ? a.total : null;
             lot.arrivage_info = a ? ('Arrivage du ' + a.date + ' · ' + a.fruit) : '';
