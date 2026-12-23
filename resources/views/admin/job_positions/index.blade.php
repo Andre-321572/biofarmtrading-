@@ -456,7 +456,7 @@
                     <button type="button" @click="showEditModal = false" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
                 </div>
 
-                <form method="POST" :action="'{{ url(($prefix === 'admin.' ? 'admin' : 'rh') . '/postes') }}/' + editPoste.id" class="mt-6 space-y-4">
+                <form method="POST" :action="'{{ url(rtrim($prefix, '.') . '/postes') }}/' + editPoste.id" class="mt-6 space-y-4">
                     @csrf
                     @method('PUT')
                     <div>

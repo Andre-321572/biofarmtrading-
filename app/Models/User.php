@@ -60,6 +60,11 @@ class User extends Authenticatable
         return $this->role === 'achat_cooperative';
     }
 
+    public function isComptable()
+    {
+        return $this->role === 'comptable';
+    }
+
     /**
      * The attributes that should be hidden for serialization.
      *

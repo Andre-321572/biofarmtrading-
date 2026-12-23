@@ -1,7 +1,7 @@
 <x-app-layout>
     <div class="py-12 bg-white min-h-screen">
         <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <form action="{{ route('admin.stock.supply_bulk') }}" method="POST" class="border-2 border-gray-800 p-8 shadow-2xl relative bg-white">
+            <form action="{{ route($formAction ?? 'admin.stock.supply_bulk') }}" method="POST" class="border-2 border-gray-800 p-8 shadow-2xl relative bg-white">
                 @csrf
 
                 <!-- Watermark/Background (optional) -->

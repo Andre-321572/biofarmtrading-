@@ -21,7 +21,7 @@ class SalaryController extends Controller
     }
 
     /**
-     * Vérifie si l'utilisateur connecté a le droit de gérer les salaires (Admin ou RH).
+     * Vérifie si l'utilisateur connecté a le droit de gérer les salaires (Admin, RH ou Comptable).
      */
     protected function checkAuthorizedUser(): bool
     {
@@ -30,7 +30,23 @@ class SalaryController extends Controller
         }
 
         $user = Auth::user();
-        return $user->isAdmin() || $user->isRh();
+        return $user->isAdmin() || $user->isRh() || $user->isComptable();
+    }
+
+    /**
+     * Préfixe des routes selon le rôle connecté (admin., rh. ou comptable.).
+     */
+    protected function routePrefix(): string
+    {
+        $user = Auth::user();
+        if ($user && $user->isRh()) {
+            return 'rh.';
+        }
+        if ($user && $user->isComptable()) {
+            return 'comptable.';
+        }
+
+        return 'admin.';
     }
 
     /**
@@ -57,11 +73,9 @@ class SalaryController extends Controller
         // Récupération des calculs (taux dynamique chargé automatiquement via Setting)
         $payrollData = $this->payrollService->getMonthlyPayroll($monthCarbon, $shift, $search);
 
-        // Détection du préfixe de route selon le rôle (rh ou admin)
-        $isAdmin = Auth::check() && Auth::user()->isAdmin();
-        $isRh = Auth::check() && Auth::user()->isRh();
-        $prefix = $isAdmin ? 'admin.' : ($isRh ? 'rh.' : '');
-        $canEdit = $isAdmin || $isRh;
+        // Détection du préfixe de route selon le rôle (admin, rh ou comptable)
+        $prefix = $this->routePrefix();
+        $canEdit = $this->checkAuthorizedUser();
 
         // Ouvriers disponibles pour modal d'attribution des primes
         $allWorkers = Worker::orderBy('last_name', 'asc')->orderBy('first_name', 'asc')->get();
@@ -221,9 +235,7 @@ class SalaryController extends Controller
      */
     public function newWorkers(Request $request)
     {
-        $isAdmin = Auth::check() && Auth::user()->isAdmin();
-        $isRh = Auth::check() && Auth::user()->isRh();
-        $prefix = ($isAdmin || $request->is('admin/*')) ? 'admin.' : (($isRh || $request->is('rh/*')) ? 'rh.' : 'admin.');
+        $prefix = $this->routePrefix();
 
         $tab = $request->get('tab', 'trial'); // 'trial', 'tenured', 'all'
         $search = trim($request->get('search', ''));

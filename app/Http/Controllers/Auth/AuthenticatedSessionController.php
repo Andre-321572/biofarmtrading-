@@ -38,6 +38,8 @@ class AuthenticatedSessionController extends Controller
             return redirect()->intended(route('rp.dashboard', absolute: false));
         } elseif ($request->user()->role === 'jus') {
             return redirect()->intended(route('jus.reports.index', absolute: false));
+        } elseif ($request->user()->role === 'comptable') {
+            return redirect()->intended(route('comptable.jus.index', absolute: false));
         }
 
         return redirect()->intended(route('dashboard', absolute: false));

@@ -119,7 +119,10 @@ class StockController extends Controller
     {
         $products = Product::orderBy('name')->get();
         $shops = Shop::all();
-        return view('admin.stock.supply_sheet', compact('products', 'shops'));
+        // Le comptable utilise le même formulaire depuis son espace
+        $formAction = auth()->user()->isComptable() ? 'comptable.stock.supply_bulk' : 'admin.stock.supply_bulk';
+
+        return view('admin.stock.supply_sheet', compact('products', 'shops', 'formAction'));
     }
 
     /**

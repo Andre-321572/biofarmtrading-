@@ -145,12 +145,14 @@
                         </a>
                     </div>
 
-                    <!-- Retour au Pointage -->
+                    <!-- Retour au Pointage (pas de pointage dans l'espace comptable) -->
+                    @if(Route::has($prefix . 'attendance.index'))
                     <a href="{{ route($prefix . 'attendance.index') }}" 
                        class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2.5 rounded-2xl font-bold text-xs transition-all flex items-center gap-2 border border-slate-200">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                         <span class="hidden sm:inline">Pointage</span>
                     </a>
+                    @endif
 
                     <!-- Bouton Nouveaux Ouvriers -->
                     <a href="{{ route($prefix . 'workers.new') }}" 

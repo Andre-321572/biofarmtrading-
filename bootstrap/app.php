@@ -36,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'jus' => \App\Http\Middleware\JusMiddleware::class,
             'arrivage' => \App\Http\Middleware\ArrivageMiddleware::class,
             'achat_cooperative' => \App\Http\Middleware\AchatCooperativeMiddleware::class,
+            'comptable' => \App\Http\Middleware\ComptableMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

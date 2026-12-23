@@ -36,6 +36,8 @@ Route::get('/dashboard', function () {
             return redirect()->route('rh.attendance.index');
         } elseif ($role === 'jus') {
             return redirect()->route('jus.reports.index');
+        } elseif ($role === 'comptable') {
+            return redirect()->route('comptable.jus.index');
         }
     }
     return view('dashboard');
@@ -186,6 +188,37 @@ Route::middleware('auth')->group(function () {
         Route::resource('rapports', \App\Http\Controllers\Jus\JuiceProductionReportController::class)
             ->names('reports')
             ->parameters(['rapports' => 'report']);
+    });
+
+    // Comptable Routes : bons de sortie, stock de jus, salaires (mêmes droits que le RH)
+    Route::middleware(['auth', 'comptable'])->prefix('comptable')->name('comptable.')->group(function () {
+        // Stock de jus et bons de sortie des bouteilles de jus (330 ml)
+        Route::get('/stock-jus', [\App\Http\Controllers\Comptable\JuiceExitController::class, 'index'])->name('jus.index');
+        Route::get('/sorties-jus/{sortie}/pdf', [\App\Http\Controllers\Comptable\JuiceExitController::class, 'pdf'])->name('jus.sorties.pdf');
+        Route::resource('sorties-jus', \App\Http\Controllers\Comptable\JuiceExitController::class)
+            ->except(['index'])
+            ->names('jus.sorties')
+            ->parameters(['sorties-jus' => 'sortie']);
+
+        // Bon de sortie des produits du catalogue vers les boutiques (même formulaire que l'admin)
+        Route::get('/bon-de-sortie', [\App\Http\Controllers\Admin\StockController::class, 'supplySheet'])->name('stock.supply_sheet');
+        Route::post('/bon-de-sortie', [\App\Http\Controllers\Admin\StockController::class, 'bulkStore'])->name('stock.supply_bulk');
+
+        // Salaires des ouvriers (comme chez le RH)
+        Route::get('/salaires', [\App\Http\Controllers\SalaryController::class, 'index'])->name('salaries.index');
+        Route::get('/salaires/pdf', [\App\Http\Controllers\SalaryController::class, 'pdf'])->name('salaries.pdf');
+        Route::get('/salaires/emargement', [\App\Http\Controllers\SalaryController::class, 'emargementPdf'])->name('salaries.emargement');
+        Route::post('/salaires/taux-horaire', [\App\Http\Controllers\SalaryController::class, 'updateRate'])->name('salaries.update_rate');
+        Route::post('/salaires/primes', [\App\Http\Controllers\SalaryController::class, 'storeBonus'])->name('salaries.bonuses.store');
+        Route::delete('/salaires/primes/{bonus}', [\App\Http\Controllers\SalaryController::class, 'destroyBonus'])->name('salaries.bonuses.destroy');
+        Route::get('/ouvriers/nouveaux', [\App\Http\Controllers\SalaryController::class, 'newWorkers'])->name('workers.new');
+        Route::patch('/ouvriers/{worker}/statut', [\App\Http\Controllers\SalaryController::class, 'updateWorkerStatus'])->name('workers.update_status');
+
+        // Personnel permanent et postes (salaires du personnel)
+        Route::patch('/personnel/{personnel}/poste', [\App\Http\Controllers\EmployeeController::class, 'updatePosition'])->name('employees.update_position');
+        Route::resource('postes', \App\Http\Controllers\JobPositionController::class)->names('job_positions');
+        Route::get('personnel/pdf', [\App\Http\Controllers\EmployeeController::class, 'exportPdf'])->name('employees.pdf');
+        Route::resource('personnel', \App\Http\Controllers\EmployeeController::class)->names('employees');
     });
 });
 

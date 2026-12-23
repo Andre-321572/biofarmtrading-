@@ -44,6 +44,9 @@ class DatabaseSeeder extends Seeder
         // Responsable Production des Jus
         $this->call(JusUserSeeder::class);
 
+        // Comptable (bons de sortie, stock de jus, salaires)
+        $this->call(ComptableUserSeeder::class);
+
         // Ouvriers Bio Farm (Jour & Nuit)
         $this->call(BioFarmWorkersSeeder::class);
 

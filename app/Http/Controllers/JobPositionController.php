@@ -19,6 +19,9 @@ class JobPositionController extends Controller
         if (Auth::check() && Auth::user()->isRh()) {
             return 'rh.';
         }
+        if (Auth::check() && Auth::user()->isComptable()) {
+            return 'comptable.';
+        }
         return 'admin.';
     }
 

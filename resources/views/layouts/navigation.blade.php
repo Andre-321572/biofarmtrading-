@@ -99,6 +99,23 @@
                             {{ __('Bouteilles vides') }}
                         </x-nav-link>
                     @endif
+
+                    @if(Auth::user()->role === 'comptable' || Auth::user()->role === 'admin')
+                        <x-nav-link :href="route('comptable.jus.index')" :active="request()->routeIs('comptable.jus.*')">
+                            {{ __('Stock de jus') }}
+                        </x-nav-link>
+                    @endif
+                    @if(Auth::user()->role === 'comptable')
+                        <x-nav-link :href="route('comptable.stock.supply_sheet')" :active="request()->routeIs('comptable.stock.supply_sheet')">
+                            {{ __('Bon de sortie boutiques') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('comptable.salaries.index')" :active="request()->routeIs('comptable.salaries.*')">
+                            {{ __('Salaires Ouvriers') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('comptable.employees.index')" :active="request()->routeIs('comptable.employees.*')">
+                            {{ __('Personnel BFT') }}
+                        </x-nav-link>
+                    @endif
                 </div>
             </div>
 
@@ -236,6 +253,23 @@
                 </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('jus.bottles.index')" :active="request()->routeIs('jus.bottles.*')">
                     {{ __('Bouteilles vides') }}
+                </x-responsive-nav-link>
+            @endif
+
+            @if(Auth::user()->role === 'comptable' || Auth::user()->role === 'admin')
+                <x-responsive-nav-link :href="route('comptable.jus.index')" :active="request()->routeIs('comptable.jus.*')">
+                    {{ __('Stock de jus') }}
+                </x-responsive-nav-link>
+            @endif
+            @if(Auth::user()->role === 'comptable')
+                <x-responsive-nav-link :href="route('comptable.stock.supply_sheet')" :active="request()->routeIs('comptable.stock.supply_sheet')">
+                    {{ __('Bon de sortie boutiques') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('comptable.salaries.index')" :active="request()->routeIs('comptable.salaries.*')">
+                    {{ __('Salaires Ouvriers') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('comptable.employees.index')" :active="request()->routeIs('comptable.employees.*')">
+                    {{ __('Personnel BFT') }}
                 </x-responsive-nav-link>
             @endif
         </div>

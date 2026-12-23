@@ -233,6 +233,50 @@
                             </x-nav-link-custom>
                         </li>
                     @endif
+
+                    @if(Auth::user()->role === 'comptable' || Auth::user()->role === 'admin')
+                        <li class="pt-6 pb-2 px-6 text-[10px] font-bold text-gray-500 uppercase tracking-[0.2em]">Comptabilité</li>
+                        <li>
+                            <x-nav-link-custom href="{{ route('comptable.jus.index') }}" :active="request()->routeIs('comptable.jus.index', 'comptable.jus.sorties.show', 'comptable.jus.sorties.edit')" icon="stock">
+                                {{ __('Stock de jus') }}
+                            </x-nav-link-custom>
+                        </li>
+                        <li>
+                            <x-nav-link-custom href="{{ route('comptable.jus.sorties.create') }}" :active="request()->routeIs('comptable.jus.sorties.create')" icon="orders">
+                                {{ __('Bon de sortie jus') }}
+                            </x-nav-link-custom>
+                        </li>
+                    @endif
+
+                    @if(Auth::user()->role === 'comptable')
+                        <li>
+                            <x-nav-link-custom href="{{ route('comptable.stock.supply_sheet') }}" :active="request()->routeIs('comptable.stock.supply_sheet')" icon="reports">
+                                {{ __('Bon de sortie boutiques') }}
+                            </x-nav-link-custom>
+                        </li>
+
+                        <li class="pt-5 pb-1.5 px-6 text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">Salaires & Personnel</li>
+                        <li>
+                            <x-nav-link-custom href="{{ route('comptable.salaries.index') }}" :active="request()->routeIs('comptable.salaries.*')" icon="sales">
+                                {{ __('Salaires Ouvriers') }}
+                            </x-nav-link-custom>
+                        </li>
+                        <li>
+                            <x-nav-link-custom href="{{ route('comptable.workers.new') }}" :active="request()->routeIs('comptable.workers.new')" icon="users">
+                                {{ __('Nouveaux Ouvriers') }}
+                            </x-nav-link-custom>
+                        </li>
+                        <li>
+                            <x-nav-link-custom href="{{ route('comptable.employees.index') }}" :active="request()->routeIs('comptable.employees.*')" icon="personnel">
+                                {{ __('Personnel BFT (salaires)') }}
+                            </x-nav-link-custom>
+                        </li>
+                        <li>
+                            <x-nav-link-custom href="{{ route('comptable.job_positions.index') }}" :active="request()->routeIs('comptable.job_positions.*')" icon="postes">
+                                {{ __('Postes & Fonctions') }}
+                            </x-nav-link-custom>
+                        </li>
+                    @endif
                 </ul>
             </nav>
             
