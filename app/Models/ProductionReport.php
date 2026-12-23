@@ -101,6 +101,40 @@ class ProductionReport extends Model
             ->sum('poids_matiere_premiere_kg');
     }
 
+    /**
+     * Poids total des rebuts de pelage des lots du rapport (un même lot n'est compté qu'une fois).
+     */
+    public function getTotalRebutPelageAttribute(): float
+    {
+        return self::sumRebutPelage($this->lots);
+    }
+
+    public static function sumRebutPelage($lots): float
+    {
+        return (float) collect($lots)
+            ->filter(fn ($lot) => $lot->rebut_pelage_kg !== null)
+            ->unique('arrivage_id')
+            ->sum(fn ($lot) => $lot->rebut_pelage_kg);
+    }
+
+    /** Rebut de pelage en % de la matière première des lots liés, ou null. */
+    public static function tauxRebutPelage($lots): ?float
+    {
+        $lies = collect($lots)->filter(fn ($lot) => $lot->rebut_pelage_kg !== null);
+        $mp = self::sumMatierePremiere($lies);
+
+        return $mp > 0 ? round(self::sumRebutPelage($lies) / $mp * 100, 1) : null;
+    }
+
+    /**
+     * Charge les lots avec leur arrivage et le total des rebuts de pelage (une seule requête).
+     */
+    public function loadLotsWithRebuts(): static
+    {
+        return $this->load(['lots.arrivage' => fn ($q) => $q->select('arrivages.*')
+            ->withSum('peelingWastes as rebuts_kg', 'poids_kg')]);
+    }
+
     public function getTotalPoidsRclKgAttribute(): float { return (float) $this->lots->sum('poids_rcl_kg'); }
     public function getTotalPoidsMclKgAttribute(): float { return (float) $this->lots->sum('poids_mcl_kg'); }
     public function getTotalPoidsRpsKgAttribute(): float { return (float) $this->lots->sum('poids_rps_kg'); }

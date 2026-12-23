@@ -189,7 +189,7 @@
                             <h2 class="text-xs font-black text-gray-900 uppercase tracking-wider">
                                 3. Saisie des Lots de Production & Coupes
                             </h2>
-                            <p class="text-[11px] text-gray-500">Mise à jour des poids déclayés, poids par coupe (kg) et sachets par format. Le poids de matière première est repris automatiquement de l'arrivage correspondant au N° de lot.</p>
+                            <p class="text-[11px] text-gray-500">Mise à jour des poids déclayés, poids par coupe (kg) et sachets par format. Le poids de matière première et le rebut de pelage sont repris automatiquement de l'arrivage correspondant au N° de lot.</p>
                         </div>
                     </div>
                     <button type="button" @click="addLot()" class="px-4 py-2 bg-amber-500 text-white rounded-lg text-xs font-bold hover:bg-amber-600 shadow-sm transition-colors flex items-center gap-1.5 self-start sm:self-auto">
@@ -216,9 +216,9 @@
                         <thead class="bg-slate-800 text-white">
                             <tr class="text-[10px] font-black uppercase tracking-wider text-left">
                                 <th class="px-3 py-3 whitespace-nowrap" style="min-width:160px; width:160px;">N° LOT *</th>
-                                <th class="px-3 py-3 text-right" style="min-width:160px; width:160px;">
+                                <th class="px-3 py-3 text-right" style="min-width:180px; width:180px;">
                                     MATIÈRE PREMIÈRE (KG)
-                                    <div class="text-[9px] font-semibold normal-case tracking-normal text-slate-300">Poids total de l'arrivage</div>
+                                    <div class="text-[9px] font-semibold normal-case tracking-normal text-slate-300">Poids de l'arrivage + rebut de pelage</div>
                                 </th>
                                 <th class="px-3 py-3 w-[170px]">PRODUIT</th>
                                 <th class="px-3 py-3 text-right" style="min-width:100px; width:100px;">DÉCLAYÉ (KG)</th>
@@ -239,12 +239,24 @@
                                         <input type="hidden" :name="'lots['+index+'][arrivage_id]'" :value="lot.arrivage_id || ''">
                                     </td>
 
-                                    <!-- Poids Matière Première (automatique depuis l'arrivage) -->
-                                    <td class="px-3 py-2 align-middle" style="min-width:160px; width:160px;">
+                                    <!-- Poids Matière Première + rebut de pelage (automatiques depuis l'arrivage) -->
+                                    <td class="px-3 py-2 align-middle" style="min-width:180px; width:180px;">
                                         <template x-if="lot.arrivage_id">
-                                            <div class="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-right" :title="lot.arrivage_info">
-                                                <div class="text-sm font-black text-indigo-800" x-text="formatKg(lot.poids_matiere_premiere_kg)"></div>
-                                                <div class="text-[10px] font-semibold text-indigo-600 truncate" x-text="lot.arrivage_info"></div>
+                                            <div class="space-y-1">
+                                                <div class="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-right" :title="lot.arrivage_info">
+                                                    <div class="text-sm font-black text-indigo-800" x-text="formatKg(lot.poids_matiere_premiere_kg)"></div>
+                                                    <div class="text-[10px] font-semibold text-indigo-600 truncate" x-text="lot.arrivage_info"></div>
+                                                </div>
+                                                <div class="rounded-md border px-2.5 py-1 text-right"
+                                                     :class="lot.rebut_pelage_kg > 0 ? 'border-rose-200 bg-rose-50' : 'border-dashed border-gray-300 bg-gray-50'"
+                                                     title="Total des rebuts de pelage saisis pour ce lot (menu Rebuts de pelage)">
+                                                    <div class="text-[9px] font-bold uppercase tracking-wide" :class="lot.rebut_pelage_kg > 0 ? 'text-rose-500' : 'text-gray-400'">Rebut de pelage</div>
+                                                    <div x-show="lot.rebut_pelage_kg > 0" class="text-xs font-black text-rose-700 whitespace-nowrap">
+                                                        <span x-text="formatKg(lot.rebut_pelage_kg)"></span>
+                                                        <span class="text-[10px] font-bold text-rose-500" x-text="formatPct(lot.rebut_pelage_kg, lot.poids_matiere_premiere_kg)"></span>
+                                                    </div>
+                                                    <div x-show="!(lot.rebut_pelage_kg > 0)" class="text-[10px] font-semibold text-gray-500">Pas encore saisi</div>
+                                                </div>
                                             </div>
                                         </template>
                                         <template x-if="!lot.arrivage_id">
@@ -511,6 +523,8 @@ function productionEditForm() {
                     lot.arrivage_id = linkedId;
                     lot.poids_matiere_premiere_kg = storedKg;
                     lot.arrivage_info = 'Arrivage lié (enregistré)';
+                    const lie = this.arrivages.find(x => x.id === linkedId);
+                    lot.rebut_pelage_kg = lie ? lie.rebuts : null;
                 }
             });
         },
@@ -554,7 +568,13 @@ function productionEditForm() {
             const a = this.findArrivage(numero ?? lot.numero_lot);
             lot.arrivage_id = a ? a.id : null;
             lot.poids_matiere_premiere_kg = a ? a.total : null;
+            lot.rebut_pelage_kg = a ? a.rebuts : null; // total des rebuts de pelage du lot
             lot.arrivage_info = a ? ('Arrivage du ' + a.date + ' · ' + a.fruit) : '';
+        },
+        // Rebut en % de la matière première : « (42,1 %) »
+        formatPct(rebut, mp) {
+            if (!(Number(mp) > 0) || rebut === null || rebut === undefined) return '';
+            return '(' + (Number(rebut) / Number(mp) * 100).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' %)';
         },
         formatKg(value) {
             if (value === null || value === undefined || value === '') return '-';
@@ -565,6 +585,7 @@ function productionEditForm() {
                 numero_lot: '',
                 arrivage_id: null,
                 poids_matiere_premiere_kg: null,
+                rebut_pelage_kg: null,
                 arrivage_info: '',
                 type_produit: 'Ananas Cayenne Lisse',
                 quantite_declayee_kg: 0,

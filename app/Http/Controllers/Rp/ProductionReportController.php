@@ -178,7 +178,7 @@ class ProductionReportController extends Controller
 
     public function show(ProductionReport $productionReport)
     {
-        $productionReport->load('lots', 'user');
+        $productionReport->load('lots', 'user')->loadLotsWithRebuts();
         return view('rp.production_reports.show', ['report' => $productionReport]);
     }
 
@@ -335,14 +335,14 @@ class ProductionReportController extends Controller
 
     public function pdf(ProductionReport $productionReport)
     {
-        $productionReport->load('lots', 'user');
+        $productionReport->load('lots', 'user')->loadLotsWithRebuts();
         $pdf = Pdf::loadView('rp.production_reports.pdf', ['report' => $productionReport]);
         return $pdf->download('rapport-production-' . $productionReport->reference . '.pdf');
     }
 
     public function excel(ProductionReport $productionReport)
     {
-        $productionReport->load('lots', 'user');
+        $productionReport->load('lots', 'user')->loadLotsWithRebuts();
         return Excel::download(new ProductionReportExport($productionReport), 'rapport-production-' . $productionReport->reference . '.xlsx');
     }
 }

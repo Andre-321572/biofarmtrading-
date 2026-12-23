@@ -131,10 +131,18 @@
             @endif
 
             <!-- Summary Totals Grid -->
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-8 bg-gray-50 p-4 rounded-xl border border-gray-100">
+            @php $tauxRebutRapport = \App\Models\ProductionReport::tauxRebutPelage($report->lots); @endphp
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8 bg-gray-50 p-4 rounded-xl border border-gray-100">
                 <div>
                     <span class="text-xs font-bold text-gray-400 uppercase">Matière Première (Arrivages)</span>
                     <div class="text-xl font-black text-indigo-700 mt-0.5">{{ number_format($report->total_matiere_premiere, 2) }} kg</div>
+                </div>
+                <div>
+                    <span class="text-xs font-bold text-gray-400 uppercase">Rebut de Pelage</span>
+                    <div class="text-xl font-black text-rose-700 mt-0.5">{{ number_format($report->total_rebut_pelage, 2) }} kg</div>
+                    @if($tauxRebutRapport !== null)
+                        <div class="text-[11px] text-gray-500 font-medium">soit {{ number_format($tauxRebutRapport, 1) }} % de la matière première</div>
+                    @endif
                 </div>
                 <div>
                     <span class="text-xs font-bold text-gray-400 uppercase">Total Déclayé</span>
@@ -183,6 +191,7 @@
                                 <tr>
                                     <th class="px-4 py-2.5 text-left">N° Lot</th>
                                     <th class="px-4 py-2.5 text-right">Matière Première<div class="text-[10px] font-semibold normal-case text-gray-400">Poids total arrivage</div></th>
+                                    <th class="px-4 py-2.5 text-right">Rebut de Pelage<div class="text-[10px] font-semibold normal-case text-gray-400">Total du lot</div></th>
                                     <th class="px-4 py-2.5 text-right">Qté Déclayée</th>
                                     <th class="px-4 py-2.5 text-center">Poids par Coupe (kg)</th>
                                     <th class="px-4 py-2.5 text-center">Conditionnements (Sachets)</th>
@@ -195,6 +204,18 @@
                                         <td class="px-4 py-3 font-extrabold text-gray-900">{{ $lot->numero_lot }}</td>
                                         <td class="px-4 py-3 text-right font-bold text-indigo-700">
                                             {{ $lot->poids_matiere_premiere_kg !== null ? number_format($lot->poids_matiere_premiere_kg, 2) . ' kg' : '-' }}
+                                        </td>
+                                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                                            @if($lot->rebut_pelage_kg === null)
+                                                <span class="text-gray-400">-</span>
+                                            @elseif($lot->rebut_pelage_kg > 0)
+                                                <div class="font-bold text-rose-700">{{ number_format($lot->rebut_pelage_kg, 2) }} kg</div>
+                                                @if($lot->taux_rebut_pelage !== null)
+                                                    <div class="text-[10px] font-semibold text-rose-500">{{ number_format($lot->taux_rebut_pelage, 1) }} % de la M.P.</div>
+                                                @endif
+                                            @else
+                                                <span class="text-[11px] font-semibold text-gray-400">Pas encore saisi</span>
+                                            @endif
                                         </td>
                                         <td class="px-4 py-3 text-right font-bold text-gray-900">
                                             {{ $lot->quantite_declayee_kg > 0 ? number_format($lot->quantite_declayee_kg, 2) . ' kg' : '-' }}
@@ -258,6 +279,7 @@
                                 <tr>
                                     <td class="px-4 py-2.5 text-left uppercase text-emerald-900">Sous-Total {{ $produit }}</td>
                                     <td class="px-4 py-2.5 text-right text-indigo-800">{{ number_format(\App\Models\ProductionReport::sumMatierePremiere($lotsGroup), 2) }} kg</td>
+                                    <td class="px-4 py-2.5 text-right text-rose-700">{{ number_format(\App\Models\ProductionReport::sumRebutPelage($lotsGroup), 2) }} kg</td>
                                     <td class="px-4 py-2.5 text-right text-emerald-800">{{ number_format($lotsGroup->sum('quantite_declayee_kg'), 2) }} kg</td>
                                     <td class="px-4 py-2.5 text-center text-emerald-900">
                                         @if($lotsGroup->sum('poids_rcl_kg') > 0) RCL: {{ number_format($lotsGroup->sum('poids_rcl_kg'), 2) }}kg | @endif

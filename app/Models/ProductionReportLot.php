@@ -86,6 +86,28 @@ class ProductionReportLot extends Model
         return $this->belongsTo(Arrivage::class);
     }
 
+    /**
+     * Poids total des rebuts de pelage du lot (saisis par le service Arrivage),
+     * lu en direct : il suit les pesées ajoutées après le rapport. Null si le lot n'est pas lié.
+     */
+    public function getRebutPelageKgAttribute(): ?float
+    {
+        if (!$this->arrivage_id || !$this->arrivage) {
+            return null;
+        }
+
+        return $this->arrivage->rebuts_pelage_kg;
+    }
+
+    /** Rebut de pelage en % du poids de matière première, ou null. */
+    public function getTauxRebutPelageAttribute(): ?float
+    {
+        $rebut = $this->rebut_pelage_kg;
+        $mp = (float) $this->poids_matiere_premiere_kg;
+
+        return $rebut !== null && $mp > 0 ? round($rebut / $mp * 100, 1) : null;
+    }
+
     public function getTotalSachetsAttribute(): int
     {
         return $this->sachets_2kg + $this->sachets_1kg + $this->sachets_500g

@@ -132,18 +132,33 @@ class Arrivage extends Model
     */
 
     /**
-     * Charge le poids total et le fruit de l'arrivage sans charger tous les détails.
+     * Charge le poids total, le total des rebuts de pelage (rebuts_kg) et le fruit
+     * de l'arrivage sans charger tous les détails.
      */
     public function scopeWithLotSummary($query)
     {
         return $query->select('arrivages.*')
             ->withSum('details', 'poids')
+            ->withSum('peelingWastes as rebuts_kg', 'poids_kg')
             ->addSelect([
                 'first_fruit' => ArrivageDetail::select('fruit')
                     ->whereColumn('arrivage_id', 'arrivages.id')->orderBy('id')->limit(1),
                 'first_variete' => ArrivageDetail::select('variete')
                     ->whereColumn('arrivage_id', 'arrivages.id')->orderBy('id')->limit(1),
             ]);
+    }
+
+    /**
+     * Poids total des rebuts de pelage du lot (kg), toutes dates de pelage confondues.
+     * Utilise le total préchargé (withLotSummary / withSum « rebuts_kg ») s'il est disponible.
+     */
+    public function getRebutsPelageKgAttribute(): float
+    {
+        if (array_key_exists('rebuts_kg', $this->attributes)) {
+            return round((float) $this->attributes['rebuts_kg'], 2);
+        }
+
+        return round((float) PeelingWaste::where('arrivage_id', $this->id)->sum('poids_kg'), 2);
     }
 
     /**
@@ -276,6 +291,8 @@ class Arrivage extends Model
             'date_iso' => optional($a->date_arrivage)->toDateString(),
             'fruit' => self::fruitLabelFor($a->first_fruit, $a->first_variete),
             'total' => round((float) $a->total_general, 2),
+            // Total des rebuts de pelage déjà saisis pour ce lot
+            'rebuts' => $a->rebuts_pelage_kg,
         ])->values();
     }
 }

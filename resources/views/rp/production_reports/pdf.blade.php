@@ -168,19 +168,36 @@
         </tr>
     </table>
 
-    <!-- Matière Première (Arrivages) -->
+    <!-- Matière Première (Arrivages) et rebut de pelage -->
+    @php
+        $lotsMp = $report->lots->filter(fn($l) => $l->poids_matiere_premiere_kg !== null)
+            ->unique(fn($l) => $l->arrivage_id ?: $l->numero_lot);
+        $tauxRebutRapport = \App\Models\ProductionReport::tauxRebutPelage($report->lots);
+    @endphp
     <table class="info-box" style="background-color: #eef2ff; border: 1px solid #c7d2fe;">
         <tr>
-            <td style="font-size: 11px; color: #3730a3;">
+            <td style="font-size: 11px; color: #3730a3; width: 48%;">
                 <strong>POIDS TOTAL MATIÈRE PREMIÈRE (ARRIVAGES) :</strong>
                 <span style="font-size: 13px; font-weight: bold;">{{ number_format($report->total_matiere_premiere, 2) }} kg</span>
+                <div style="margin-top: 4px; color: #be123c;">
+                    <strong>REBUT DE PELAGE DE CETTE MATIÈRE PREMIÈRE :</strong>
+                    <span style="font-size: 13px; font-weight: bold;">{{ number_format($report->total_rebut_pelage, 2) }} kg</span>
+                    @if($tauxRebutRapport !== null)
+                        <span style="font-size: 10px;">({{ number_format($tauxRebutRapport, 1) }} %)</span>
+                    @endif
+                </div>
             </td>
             <td class="text-right" style="font-size: 9px; color: #4338ca;">
-                @php
-                    $lotsMp = $report->lots->filter(fn($l) => $l->poids_matiere_premiere_kg !== null)
-                        ->unique(fn($l) => $l->arrivage_id ?: $l->numero_lot);
-                @endphp
-                {{ $lotsMp->map(fn($l) => $l->numero_lot . ' : ' . number_format($l->poids_matiere_premiere_kg, 2) . ' kg')->implode('  |  ') }}
+                @foreach($lotsMp as $l)
+                    <div>
+                        {{ $l->numero_lot }} : <strong>{{ number_format($l->poids_matiere_premiere_kg, 2) }} kg</strong>
+                        @if($l->rebut_pelage_kg > 0)
+                            <span style="color: #be123c;">— rebut : <strong>{{ number_format($l->rebut_pelage_kg, 2) }} kg</strong>{{ $l->taux_rebut_pelage !== null ? ' (' . number_format($l->taux_rebut_pelage, 1) . ' %)' : '' }}</span>
+                        @elseif($l->rebut_pelage_kg !== null)
+                            <span style="color: #6b7280;">— rebut : non saisi</span>
+                        @endif
+                    </div>
+                @endforeach
             </td>
         </tr>
     </table>
@@ -211,6 +228,7 @@
                 <tr>
                     <th>N° Lot</th>
                     <th class="text-right">Poids M.P. (Arrivage)</th>
+                    <th class="text-right">Rebut Pelage</th>
                     <th class="text-right">Qté Déclayée</th>
                     <th class="text-center">Poids par Coupe (kg)</th>
                     <th class="text-center">Conditionnements (Sachets)</th>
@@ -222,6 +240,18 @@
                     <tr>
                         <td class="font-bold">{{ $lot->numero_lot }}</td>
                         <td class="text-right font-bold" style="color: #3730a3;">{{ $lot->poids_matiere_premiere_kg !== null ? number_format($lot->poids_matiere_premiere_kg, 2) . ' kg' : '-' }}</td>
+                        <td class="text-right font-bold" style="color: #be123c; white-space: nowrap;">
+                            @if($lot->rebut_pelage_kg === null)
+                                -
+                            @elseif($lot->rebut_pelage_kg > 0)
+                                {{ number_format($lot->rebut_pelage_kg, 2) }} kg
+                                @if($lot->taux_rebut_pelage !== null)
+                                    <div style="font-size: 8px; font-weight: normal;">{{ number_format($lot->taux_rebut_pelage, 1) }} % de la M.P.</div>
+                                @endif
+                            @else
+                                <span style="font-size: 8px; font-weight: normal; color: #6b7280;">Non saisi</span>
+                            @endif
+                        </td>
                         <td class="text-right font-bold">{{ $lot->quantite_declayee_kg > 0 ? number_format($lot->quantite_declayee_kg, 2) . ' kg' : '-' }}</td>
                         
                         <!-- Poids par coupe -->
@@ -267,6 +297,7 @@
                 <tr class="tfoot-total">
                     <td class="font-bold">SOUS-TOTAL {{ strtoupper($produit) }}</td>
                     <td class="text-right">{{ number_format(\App\Models\ProductionReport::sumMatierePremiere($lotsGroup), 2) }} kg</td>
+                    <td class="text-right" style="color: #be123c;">{{ number_format(\App\Models\ProductionReport::sumRebutPelage($lotsGroup), 2) }} kg</td>
                     <td class="text-right">{{ number_format($lotsGroup->sum('quantite_declayee_kg'), 2) }} kg</td>
                     <td class="text-center font-bold">
                         @php
@@ -293,6 +324,7 @@
             <tr style="background-color: #065f46; color: white; font-weight: bold; font-size: 10px;">
                 <td style="padding: 6px; font-weight: bold; text-transform: uppercase;">TOTAL GÉNÉRAL DE PRODUCTION</td>
                 <td class="text-right" style="padding: 6px;">M.P. : {{ number_format($report->total_matiere_premiere, 2) }} kg</td>
+                <td class="text-right" style="padding: 6px; color: #fecdd3;">Rebut pelage : {{ number_format($report->total_rebut_pelage, 2) }} kg</td>
                 <td class="text-right" style="padding: 6px;">Déclayé : {{ number_format($report->total_declaye, 2) }} kg</td>
                 <td class="text-center" style="padding: 6px;">{{ $report->total_sachets }} sachets au total</td>
                 <td class="text-right" style="padding: 6px; color: #fecdd3;">{{ number_format($report->total_dechets, 2) }} kg</td>

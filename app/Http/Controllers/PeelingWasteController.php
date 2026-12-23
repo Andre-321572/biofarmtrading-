@@ -17,8 +17,7 @@ class PeelingWasteController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Arrivage::withLotSummary()
-            ->withSum('peelingWastes as rebuts_kg', 'poids_kg')
+        $query = Arrivage::withLotSummary() // inclut rebuts_kg
             ->withCount('peelingWastes')
             ->addSelect(['derniere_pesee' => PeelingWaste::selectRaw('max(date_pelage)')
                 ->whereColumn('arrivage_id', 'arrivages.id')])
@@ -60,16 +59,8 @@ class PeelingWasteController extends Controller
     public function create(Request $request)
     {
         $lotId = (int) $request->query('lot');
+        // lotOptions() fournit aussi « rebuts » : total déjà saisi pour chaque lot
         $lotOptions = Arrivage::lotOptions($lotId ? [$lotId] : [], 100);
-
-        $dejaSaisi = PeelingWaste::whereIn('arrivage_id', $lotOptions->pluck('id'))
-            ->groupBy('arrivage_id')
-            ->selectRaw('arrivage_id, sum(poids_kg) as total')
-            ->pluck('total', 'arrivage_id');
-
-        $lotOptions = $lotOptions->map(fn ($o) => $o + [
-            'rebuts' => round((float) ($dejaSaisi[$o['id']] ?? 0), 2),
-        ])->values();
 
         $selectedLot = (int) old('arrivage_id', $lotId ?: ($lotOptions->first()['id'] ?? 0));
         $nbCases = PeelingWaste::NB_CASES;
@@ -101,8 +92,7 @@ class PeelingWasteController extends Controller
             throw ValidationException::withMessages(['poids' => 'Saisissez au moins un poids de rebut.']);
         }
 
-        $arrivage = Arrivage::withLotSummary()
-            ->withSum('peelingWastes as rebuts_kg', 'poids_kg')
+        $arrivage = Arrivage::withLotSummary() // inclut rebuts_kg
             ->findOrFail($data['arrivage_id']);
 
         if ($arrivage->date_arrivage && $data['date_pelage'] < $arrivage->date_arrivage->toDateString()) {
