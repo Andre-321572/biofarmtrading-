@@ -39,7 +39,7 @@
             </div>
         @endif
 
-        <form action="{{ route('rp.production-reports.update', $report) }}" method="POST" @submit="submitting = true">
+        <form action="{{ route('rp.production-reports.update', $report) }}" method="POST" @submit="onSubmit($event)">
             @csrf
             @method('PUT')
 
@@ -462,10 +462,23 @@
 
                                     <!-- Action Supprimer -->
                                     <td class="p-2 align-middle text-center">
-                                        <button type="button" @click="removeLot(index)" x-show="lots.length > 1" title="Supprimer ce lot"
+                                        <button type="button" @click="removeLot(index)" title="Supprimer ce lot"
                                                 class="w-8 h-8 rounded-md bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white transition-all flex items-center justify-center mx-auto">
                                             <i class="fa-solid fa-trash-can text-xs"></i>
                                         </button>
+                                    </td>
+                                </tr>
+                            </template>
+                            <template x-if="lots.length === 0">
+                                <tr>
+                                    <td colspan="9" class="px-6 py-8">
+                                        <div class="sticky left-6 inline-flex items-center gap-4">
+                                            <i class="fa-solid fa-box-open text-3xl text-gray-300"></i>
+                                            <div>
+                                                <p class="text-sm font-bold text-gray-600">Aucun lot de production.</p>
+                                                <p class="text-xs text-gray-400 mt-0.5">Cliquez sur « Ajouter un lot » pour saisir un lot avant d'enregistrer le rapport.</p>
+                                            </div>
+                                        </div>
                                     </td>
                                 </tr>
                             </template>
@@ -511,11 +524,12 @@
 function productionEditForm() {
     return {
         submitting: false,
-        lots: @json($report->lots),
+        // Lots du rapport (ou ceux saisis, repris après une erreur de validation)
+        lots: @json(array_values(old('lots', $report->lots->toArray()))),
         arrivages: @json($arrivageLots),
         init() {
             this.lots.forEach(lot => {
-                const linkedId = lot.arrivage_id || null;
+                const linkedId = lot.arrivage_id ? Number(lot.arrivage_id) : null;
                 const storedKg = lot.poids_matiere_premiere_kg ?? null;
                 this.linkArrivage(lot);
                 if (!lot.arrivage_id && linkedId) {
@@ -602,9 +616,15 @@ function productionEditForm() {
             });
         },
         removeLot(index) {
-            if (this.lots.length > 1) {
-                this.lots.splice(index, 1);
+            this.lots.splice(index, 1);
+        },
+        onSubmit(event) {
+            if (this.lots.length === 0) {
+                event.preventDefault();
+                appAlert("Ajoutez au moins un lot de production avant d'enregistrer le rapport.", { title: 'Aucun lot', variant: 'warning' });
+                return;
             }
+            this.submitting = true;
         },
         onFruitChange(index) {
             let lot = this.lots[index];

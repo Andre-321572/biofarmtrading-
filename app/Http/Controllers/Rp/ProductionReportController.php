@@ -96,7 +96,7 @@ class ProductionReportController extends Controller
             'lots.*.pa_kg' => 'nullable|numeric|min:0',
             'lots.*.pelage_info' => 'nullable|string',
             'lots.*.notes' => 'nullable|string',
-        ]);
+        ], $this->lotsMessages());
 
         $arrivageLinks = $this->resolveArrivageLinks($validated['lots']);
 
@@ -233,7 +233,7 @@ class ProductionReportController extends Controller
             'lots.*.pa_kg' => 'nullable|numeric|min:0',
             'lots.*.pelage_info' => 'nullable|string',
             'lots.*.notes' => 'nullable|string',
-        ]);
+        ], $this->lotsMessages());
 
         $arrivageLinks = $this->resolveArrivageLinks($validated['lots']);
 
@@ -300,7 +300,17 @@ class ProductionReportController extends Controller
      * et récupère le poids total de matière première de cet arrivage.
      * Retourne un tableau indexé comme $lots.
      */
-    private function resolveArrivageLinks(array $lots): array
+    /** Messages de validation : au moins un lot de production. */
+    private function lotsMessages(): array
+    {
+        return [
+            'lots.required' => 'Ajoutez au moins un lot de production avant d\'enregistrer le rapport.',
+            'lots.min' => 'Ajoutez au moins un lot de production avant d\'enregistrer le rapport.',
+            'lots.*.numero_lot.required' => 'Le N° de lot est obligatoire pour chaque ligne de lot.',
+        ];
+    }
+
+        private function resolveArrivageLinks(array $lots): array
     {
         $cache = [];
         $links = [];
