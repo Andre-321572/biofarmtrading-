@@ -38,6 +38,30 @@
             </div>
         @endif
 
+        {{-- Suivi des observations par le comptable --}}
+        @if($report->observations_a_traiter)
+            <div class="rounded-xl bg-amber-50 p-4 border border-amber-200 mb-6 flex items-start gap-3 text-sm text-amber-900">
+                <i class="fa-solid fa-bell text-amber-600 text-lg mt-0.5"></i>
+                <div>
+                    <strong>Observations transmises au comptable</strong>
+                    @if($report->observations_signalees_le) le {{ $report->observations_signalees_le->format('d/m/Y à H:i') }}@endif
+                    : en attente de traitement.
+                </div>
+            </div>
+        @elseif($report->observations_traitees)
+            <div class="rounded-xl bg-emerald-50 p-4 border border-emerald-200 mb-6 flex items-start gap-3 text-sm text-emerald-900">
+                <i class="fa-solid fa-circle-check text-emerald-600 text-lg mt-0.5"></i>
+                <div>
+                    <strong>Observations traitées par le comptable</strong>
+                    @if($report->traitePar) ({{ $report->traitePar->name }})@endif
+                    @if($report->observations_traitees_le) le {{ $report->observations_traitees_le->format('d/m/Y à H:i') }}@endif.
+                    @if($report->observations_reponse)
+                        <div class="mt-1 text-gray-700"><span class="font-bold">Suite donnée :</span> {{ $report->observations_reponse }}</div>
+                    @endif
+                </div>
+            </div>
+        @endif
+
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8 mb-8">
 
             <!-- En-tête document -->

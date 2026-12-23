@@ -72,6 +72,7 @@ class JuiceProductionReportController extends Controller
                         'user_id' => Auth::id(),
                     ]);
                     $this->saveLines($report, $data['lignes']);
+                    $report->syncObservations();
 
                     return $report;
                 });
@@ -87,12 +88,12 @@ class JuiceProductionReportController extends Controller
         }
 
         return redirect()->route('jus.reports.show', $report)
-            ->with('success', 'Rapport de production des jus enregistré avec succès.');
+            ->with('success', 'Rapport de production des jus enregistré avec succès.' . $this->messageTransmis($report->observations_a_traiter));
     }
 
     public function show(JuiceProductionReport $report)
     {
-        $report->load('lines', 'user');
+        $report->load('lines', 'user', 'traitePar');
 
         return view('jus.reports.show', compact('report'));
     }
@@ -110,13 +111,18 @@ class JuiceProductionReportController extends Controller
     {
         $data = $this->validateReport($request);
 
-        DB::transaction(function () use ($report, $data) {
+        // Observations avant la modification : elles ne sont retransmises au comptable que si elles changent
+        $avant = $report->load('lines')->observations;
+
+        $transmises = DB::transaction(function () use ($report, $data, $avant) {
             $report->update($this->headerData($data));
             $this->saveLines($report, $data['lignes']);
+
+            return $report->syncObservations($avant);
         });
 
         return redirect()->route('jus.reports.show', $report)
-            ->with('success', 'Rapport de production des jus mis à jour avec succès.');
+            ->with('success', 'Rapport de production des jus mis à jour avec succès.' . $this->messageTransmis($transmises));
     }
 
     public function destroy(JuiceProductionReport $report)
@@ -136,6 +142,11 @@ class JuiceProductionReportController extends Controller
     }
 
     // -------------------------------------------------------------------------
+
+    private function messageTransmis(bool $transmises): string
+    {
+        return $transmises ? ' Les observations ont été transmises au comptable.' : '';
+    }
 
     private function validateReport(Request $request): array
     {

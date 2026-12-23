@@ -16,7 +16,16 @@ class JuiceProductionReport extends Model
         'bassines_fin',
         'notes_materiel',
         'notes',
+        'observations_statut',
+        'observations_signalees_le',
+        'observations_traitees_le',
+        'observations_traitees_par',
+        'observations_reponse',
     ];
+
+    /** Suivi des observations par le comptable. */
+    public const OBS_A_TRAITER = 'a_traiter';
+    public const OBS_TRAITEE = 'traitee';
 
     protected $casts = [
         'date_production' => 'date',
@@ -24,6 +33,8 @@ class JuiceProductionReport extends Model
         'tamis_fin' => 'integer',
         'bassines_debut' => 'integer',
         'bassines_fin' => 'integer',
+        'observations_signalees_le' => 'datetime',
+        'observations_traitees_le' => 'datetime',
     ];
 
     public function user()
@@ -34,6 +45,17 @@ class JuiceProductionReport extends Model
     public function lines()
     {
         return $this->hasMany(JuiceProductionLine::class)->orderBy('id');
+    }
+
+    /** Comptable qui a traité les observations. */
+    public function traitePar()
+    {
+        return $this->belongsTo(User::class, 'observations_traitees_par');
+    }
+
+    public function scopeObservationsATraiter($query)
+    {
+        return $query->where('observations_statut', self::OBS_A_TRAITER);
     }
 
     /**
@@ -128,5 +150,98 @@ class JuiceProductionReport extends Model
         }
 
         return $totals;
+    }
+
+    // --- Observations transmises au comptable ------------------------------
+
+    /**
+     * Observations du rapport : matériel, générales et raisons du non-étiquetage
+     * (uniquement pour les variantes qui ont des bouteilles non étiquetées).
+     *
+     * @return array{materiel: string, generales: string, non_etiquetage: array<int, array{variante: string, label: string, bouteilles: int, raison: string}>}
+     */
+    public function getObservationsAttribute(): array
+    {
+        $nonEtiquetage = [];
+        foreach ($this->lines as $line) {
+            $raison = trim((string) $line->raison_non_etiquetage);
+            if ($line->bouteilles_non_etiquetees > 0 && $raison !== '') {
+                $nonEtiquetage[] = [
+                    'variante' => $line->variante,
+                    'label' => $line->label,
+                    'bouteilles' => $line->bouteilles_non_etiquetees,
+                    'raison' => $raison,
+                ];
+            }
+        }
+
+        return [
+            'materiel' => trim((string) $this->notes_materiel),
+            'generales' => trim((string) $this->notes),
+            'non_etiquetage' => $nonEtiquetage,
+        ];
+    }
+
+    public static function observationsRenseignees(array $observations): bool
+    {
+        return $observations['materiel'] !== ''
+            || $observations['generales'] !== ''
+            || count($observations['non_etiquetage']) > 0;
+    }
+
+    public function hasObservations(): bool
+    {
+        return self::observationsRenseignees($this->observations);
+    }
+
+    public function getObservationsATraiterAttribute(): bool
+    {
+        return $this->observations_statut === self::OBS_A_TRAITER;
+    }
+
+    public function getObservationsTraiteesAttribute(): bool
+    {
+        return $this->observations_statut === self::OBS_TRAITEE;
+    }
+
+    /**
+     * Met à jour le suivi après l'enregistrement du rapport.
+     * Les observations sont (re)transmises au comptable quand elles sont nouvelles
+     * ou qu'elles ont changé ; sans observation, le suivi est retiré.
+     *
+     * @param  array|null  $avant  Observations avant la modification (null à la création)
+     * @return bool  true si les observations viennent d'être transmises au comptable
+     */
+    public function syncObservations(?array $avant = null): bool
+    {
+        $this->load('lines');
+        $apres = $this->observations;
+
+        if (!self::observationsRenseignees($apres)) {
+            $this->forceFill([
+                'observations_statut' => null,
+                'observations_signalees_le' => null,
+                'observations_traitees_le' => null,
+                'observations_traitees_par' => null,
+                'observations_reponse' => null,
+            ])->save();
+
+            return false;
+        }
+
+        // Rien n'a changé : le suivi en cours est conservé (à traiter ou déjà traité)
+        if ($avant !== null && $avant == $apres && $this->observations_statut !== null) {
+            return false;
+        }
+
+        $this->forceFill([
+            'observations_statut' => self::OBS_A_TRAITER,
+            'observations_signalees_le' => now(),
+            'observations_traitees_le' => null,
+            'observations_traitees_par' => null,
+            'observations_reponse' => null,
+        ])->save();
+
+        return true;
     }
 }

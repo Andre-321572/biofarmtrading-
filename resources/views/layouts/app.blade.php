@@ -246,6 +246,14 @@
                                 {{ __('Bon de sortie jus') }}
                             </x-nav-link-custom>
                         </li>
+                        <li>
+                            <x-nav-link-custom href="{{ route('comptable.jus.observations.index') }}" :active="request()->routeIs('comptable.jus.observations.*')" icon="bell">
+                                {{ __('Observations jus') }}
+                                @if(($notifObservationsJus['count'] ?? 0) > 0)
+                                    <span class="ml-1.5 px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black align-middle">{{ $notifObservationsJus['count'] }}</span>
+                                @endif
+                            </x-nav-link-custom>
+                        </li>
                     @endif
 
                     @if(Auth::user()->role === 'comptable')
@@ -319,12 +327,70 @@
 
                 <div class="flex items-center gap-2 sm:gap-6">
                     <!-- Notifications -->
-                    <button class="relative p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-full transition-all duration-200">
-                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                        </svg>
-                        <span class="absolute top-2 right-2 w-2 h-2 bg-red-500 border-2 border-white rounded-full"></span>
-                    </button>
+                    @isset($notifObservationsJus)
+                        {{-- Comptable : observations du service Jus à traiter --}}
+                        @php $nbObs = $notifObservationsJus['count']; @endphp
+                        <div class="relative" x-data="{ open: false }" @keydown.escape.window="open = false">
+                            <button type="button" @click="open = !open"
+                                    class="relative p-2 rounded-full transition-all duration-200 {{ $nbObs > 0 ? 'text-amber-600 hover:bg-amber-50' : 'text-gray-400 hover:text-green-600 hover:bg-green-50' }}"
+                                    title="{{ $nbObs > 0 ? $nbObs . ' observation(s) du service Jus à traiter' : 'Aucune observation à traiter' }}"
+                                    :aria-expanded="open.toString()" aria-haspopup="true">
+                                <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                                </svg>
+                                @if($nbObs > 0)
+                                    <span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-red-500 border-2 border-white rounded-full text-[10px] leading-[14px] font-black text-white text-center">{{ $nbObs > 99 ? '99+' : $nbObs }}</span>
+                                @endif
+                            </button>
+
+                            <div x-show="open" x-cloak style="display: none" @click.outside="open = false"
+                                 x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0"
+                                 class="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-[22rem] bg-white rounded-2xl shadow-2xl ring-1 ring-black/5 overflow-hidden z-50">
+                                <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-2">
+                                    <span class="text-sm font-black text-gray-900">Observations du service Jus</span>
+                                    @if($nbObs > 0)
+                                        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-black whitespace-nowrap">{{ $nbObs }} à traiter</span>
+                                    @endif
+                                </div>
+                                @forelse($notifObservationsJus['latest'] as $obsReport)
+                                    @php $o = $obsReport->observations; @endphp
+                                    <a href="{{ route('comptable.jus.observations.index') }}#obs-{{ $obsReport->id }}" class="block px-4 py-3 border-b border-gray-50 hover:bg-amber-50/60 transition-colors">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-xs font-black text-gray-900">{{ $obsReport->reference }}</span>
+                                            <span class="text-[10px] text-gray-400 whitespace-nowrap">{{ $obsReport->observations_signalees_le?->locale('fr')->diffForHumans() }}</span>
+                                        </div>
+                                        <div class="text-[11px] text-gray-500 mt-0.5">Production du {{ $obsReport->date_production->format('d/m/Y') }} · {{ $obsReport->user->name ?? '-' }}</div>
+                                        <div class="flex flex-wrap gap-1 mt-1.5">
+                                            @if($o['materiel'] !== '')
+                                                <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">Matériel</span>
+                                            @endif
+                                            @if(count($o['non_etiquetage']))
+                                                <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Non-étiquetage ({{ array_sum(array_column($o['non_etiquetage'], 'bouteilles')) }} bout.)</span>
+                                            @endif
+                                            @if($o['generales'] !== '')
+                                                <span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">Générales</span>
+                                            @endif
+                                        </div>
+                                    </a>
+                                @empty
+                                    <div class="px-4 py-6 text-center text-xs text-gray-500">
+                                        <i class="fa-solid fa-circle-check text-emerald-500 text-lg mb-1 block"></i>
+                                        Aucune observation à traiter.
+                                    </div>
+                                @endforelse
+                                <a href="{{ route('comptable.jus.observations.index') }}" class="block px-4 py-2.5 bg-gray-50 text-center text-xs font-bold text-lime-800 hover:bg-gray-100 transition-colors">
+                                    Voir toutes les observations
+                                </a>
+                            </div>
+                        </div>
+                    @else
+                        <button class="relative p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-full transition-all duration-200">
+                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                            </svg>
+                            <span class="absolute top-2 right-2 w-2 h-2 bg-red-500 border-2 border-white rounded-full"></span>
+                        </button>
+                    @endisset
 
                     <div class="h-6 w-[1px] bg-gray-200 hidden sm:block"></div>
 

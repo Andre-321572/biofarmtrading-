@@ -38,6 +38,17 @@
             </div>
         @endif
 
+        @if($observationsATraiter > 0)
+            <a href="{{ route('comptable.jus.observations.index') }}"
+               class="rounded-xl bg-amber-50 p-4 border border-amber-200 mb-6 flex items-center justify-between gap-3 hover:bg-amber-100 transition-colors">
+                <span class="flex items-center gap-3 text-amber-900 text-sm">
+                    <i class="fa-solid fa-bell text-amber-600 text-lg"></i>
+                    <span><strong>{{ $observationsATraiter }} rapport(s) de production des jus</strong> contiennent des observations à traiter (matériel, non-étiquetage, observations générales).</span>
+                </span>
+                <span class="text-xs font-black text-amber-800 whitespace-nowrap">Voir <i class="fa-solid fa-arrow-right ml-1"></i></span>
+            </a>
+        @endif
+
         <!-- Stock par variante -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-8">
             @foreach($stock['variantes'] as $key => $s)

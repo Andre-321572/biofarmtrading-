@@ -200,6 +200,12 @@ Route::middleware('auth')->group(function () {
             ->names('jus.sorties')
             ->parameters(['sorties-jus' => 'sortie']);
 
+        // Observations du service Jus (matériel, générales, non-étiquetage) : notifications du comptable
+        Route::get('/observations-jus', [\App\Http\Controllers\Comptable\JuiceObservationController::class, 'index'])->name('jus.observations.index');
+        Route::patch('/observations-jus/{report}/traiter', [\App\Http\Controllers\Comptable\JuiceObservationController::class, 'traiter'])->name('jus.observations.traiter');
+        Route::patch('/observations-jus/{report}/rouvrir', [\App\Http\Controllers\Comptable\JuiceObservationController::class, 'rouvrir'])->name('jus.observations.rouvrir');
+        Route::get('/observations-jus/{report}/pdf', [\App\Http\Controllers\Comptable\JuiceObservationController::class, 'pdf'])->name('jus.observations.pdf');
+
         // Bon de sortie des produits du catalogue vers les boutiques (même formulaire que l'admin)
         Route::get('/bon-de-sortie', [\App\Http\Controllers\Admin\StockController::class, 'supplySheet'])->name('stock.supply_sheet');
         Route::post('/bon-de-sortie', [\App\Http\Controllers\Admin\StockController::class, 'bulkStore'])->name('stock.supply_bulk');

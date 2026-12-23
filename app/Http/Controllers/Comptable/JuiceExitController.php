@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\JuiceExit;
 use App\Models\JuiceExitLine;
 use App\Models\JuiceProductionLine;
+use App\Models\JuiceProductionReport;
 use App\Models\Shop;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\QueryException;
@@ -55,7 +56,9 @@ class JuiceExitController extends Controller
             ->whereIn('juice_exit_id', JuiceExit::query()->where($filters)->select('id'))
             ->sum('quantite');
 
-        return view('comptable.jus.index', compact('stock', 'sorties', 'totalListe'));
+        $observationsATraiter = JuiceProductionReport::observationsATraiter()->count();
+
+        return view('comptable.jus.index', compact('stock', 'sorties', 'totalListe', 'observationsATraiter'));
     }
 
     public function create()

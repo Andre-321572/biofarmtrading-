@@ -101,8 +101,11 @@
                     @endif
 
                     @if(Auth::user()->role === 'comptable' || Auth::user()->role === 'admin')
-                        <x-nav-link :href="route('comptable.jus.index')" :active="request()->routeIs('comptable.jus.*')">
+                        <x-nav-link :href="route('comptable.jus.index')" :active="request()->routeIs('comptable.jus.index', 'comptable.jus.sorties.*')">
                             {{ __('Stock de jus') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('comptable.jus.observations.index')" :active="request()->routeIs('comptable.jus.observations.*')">
+                            {{ __('Observations jus') }}
                         </x-nav-link>
                     @endif
                     @if(Auth::user()->role === 'comptable')
@@ -257,8 +260,11 @@
             @endif
 
             @if(Auth::user()->role === 'comptable' || Auth::user()->role === 'admin')
-                <x-responsive-nav-link :href="route('comptable.jus.index')" :active="request()->routeIs('comptable.jus.*')">
+                <x-responsive-nav-link :href="route('comptable.jus.index')" :active="request()->routeIs('comptable.jus.index', 'comptable.jus.sorties.*')">
                     {{ __('Stock de jus') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('comptable.jus.observations.index')" :active="request()->routeIs('comptable.jus.observations.*')">
+                    {{ __('Observations jus') }}
                 </x-responsive-nav-link>
             @endif
             @if(Auth::user()->role === 'comptable')
